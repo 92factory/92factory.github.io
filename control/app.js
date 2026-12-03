@@ -609,11 +609,28 @@ function pagePartner() {
   const list = (g) => mine.filter((e) => groupOf(e) === g && (g !== "loja" || !PLANNED.includes(e.status)));
   const row = (e) => `<div class="row click" data-exp="${e.id}"><div><b>${esc(e.description || e.category)}</b><div class="cell-sub">${esc([fdate(e.spent_at), e.supplier, e.area, e.notes].filter(Boolean).join(" · "))}</div></div>${e.kind === "loja" && e.status ? `<span class="badge badge--${stBadge(e.status)}">${esc(e.status)}</span>` : ""}<div class="r" style="min-width:96px"><b>${e.amount == null ? '<span class="muted">—</span>' : brl(e.amount)}</b></div></div>`;
   const shown = GROUPS.filter(([g]) => (!ptF || ptF === g) && list(g).length);
-  return ph("Dinheiro", `${esc(pt.name)} · Finanças da loja`, `Tudo o que ${esc(pt.name)} pagou do próprio bolso para a loja.`, `<button class="btn btn--ghost btn--sm" id="lojaImp">${ico("upload")}Importar planilha</button><button class="btn btn--orange btn--sm" id="ptNew">${ico("plus")}Lançar gasto</button>`) + finTabs() + `
+  return ph("Dinheiro", `${esc(pt.name)} · Finanças da loja`, `Tudo o que ${esc(pt.name)} pagou do próprio bolso para a loja.`, `<button class="btn btn--ghost btn--sm" id="ptStmt">${ico("receipt")}Extrato para o sócio</button><button class="btn btn--ghost btn--sm" id="lojaImp">${ico("upload")}Importar planilha</button><button class="btn btn--orange btn--sm" id="ptNew">${ico("plus")}Lançar gasto</button>`) + finTabs() + `
   <div class="stack"><div class="kpis"><div class="kpi kpi--hero"><span>Total gasto por ${esc(pt.name)}</span><b>${brl(tot)}</b><small>${spent.length} lançamentos</small></div><div class="kpi"><span>Compras da loja</span><b>${brl(sum("loja"))}</b><small>${planned.length} itens ainda faltam</small></div><div class="kpi"><span>Taxa dos Correios</span><b>${brl(correiosTot)}</b><small>${units ? `${brl(correiosTot / units)} por par, já no custo final` : "somada no custo dos produtos"}</small></div><div class="kpi"><span>Aluguel e condomínio</span><b>${brl(sum("aluguel"))}</b><small>${sum("contas") + sum("outros") ? `+ ${brl(sum("contas") + sum("outros"))} em contas e outros` : "imobiliária"}</small></div></div>
   <div class="chips">${[["", "Tudo"], ...GROUPS].filter(([g]) => !g || list(g).length || (g === "loja" && planned.length)).map(([g, l]) => `<button class="chip ${ptF === g ? "on" : ""}" data-ptf="${g}">${esc(l)}</button>`).join("")}</div>
   ${shown.map(([g, l]) => `<div class="panel"><h2>${esc(l)} <span class="muted" style="font-size:13px;font-weight:600">${brl(sum(g))}</span></h2>${g === "correios" ? `<p class="muted" style="margin:-6px 0 10px;font-size:12.5px">Toda taxa dos Correios lançada soma aqui e é dividida entre os pares do pacote.</p>` : ""}<div class="rows">${list(g).map(row).join("")}</div></div>`).join("") || (ptF === "loja" ? "" : `<div class="panel"><div class="empty"><b>Nenhum gasto</b><span>Toque em “Lançar gasto”.</span></div></div>`)}
   ${(!ptF || ptF === "loja") && planned.length ? `<div class="panel"><h2>Ainda falta comprar ou fazer <span class="muted" style="font-size:13px;font-weight:600">${planned.length} itens · não entram no total</span></h2><div class="rows">${planned.map(row).join("")}</div></div>` : ""}</div>`;
+}
+function partnerStatement() {
+  const pt = partner(); const spent = S.expenses.filter((e) => isPartnerExp(e) && C.spent(e));
+  const groups = GROUPS.map(([g, l]) => [l, spent.filter((e) => groupOf(e) === g).sort((a, b) => n(b.amount) - n(a.amount))]).filter(([, it]) => it.length);
+  const tot = spent.reduce((a, e) => a + n(e.amount), 0); const sub = (it) => it.reduce((a, e) => a + n(e.amount), 0);
+  const planned = S.expenses.filter((e) => isPartnerExp(e) && e.kind === "loja" && PLANNED.includes(e.status));
+  const data = new Date().toLocaleDateString("pt-BR");
+  const txt = `*92 FACTORY — Gastos pagos pelo ${pt.name}*\nAtualizado em ${data}\n\n` + groups.map(([l, it]) => `*${l}: ${brl(sub(it))}*\n` + it.map((e) => `• ${e.description || e.category} — ${brl(e.amount)}`).join("\n")).join("\n\n") + `\n\n*TOTAL: ${brl(tot)}*` + (planned.length ? `\n\nAinda falta comprar ou fazer (sem valor no total): ${planned.map((e) => e.description).join(", ")}.` : "");
+  openModal(`<div class="modal__head"><div><div class="eyebrow">Extrato · ${data}</div><h2>${esc(pt.name)} pagou ${brl(tot)}</h2><p class="muted">Tudo o que saiu do bolso de ${esc(pt.name)} para a loja.</p></div><button class="icon-btn" data-close>${ico("x")}</button></div>
+  <div class="stack">${groups.map(([l, it]) => `<div><div class="split" style="margin-bottom:6px"><b>${esc(l)}</b><b>${brl(sub(it))}</b></div><div class="rows">${it.map((e) => `<div class="row"><div><span>${esc(e.description || e.category)}</span></div><div class="r">${brl(e.amount)}</div></div>`).join("")}</div></div>`).join("")}
+  <div class="split" style="padding:14px 16px;border-radius:14px;background:var(--orange);color:#0A0A0A"><b style="font-size:16px">Total</b><b style="font-size:20px">${brl(tot)}</b></div>
+  ${planned.length ? `<p class="muted" style="margin:0;font-size:12.5px">Ainda falta comprar ou fazer, sem valor no total: ${planned.map((e) => esc(e.description)).join(", ")}.</p>` : ""}</div>
+  <div class="modal__foot"><button class="btn btn--ghost btn--sm" id="stXls">${ico("download")}Baixar Excel</button><button class="btn btn--orange btn--sm" id="stCopy">${ico("copy")}Copiar para o WhatsApp</button></div>`, (m) => {
+    $("#stCopy", m).onclick = async () => { try { await navigator.clipboard.writeText(txt); toast("Extrato copiado. Cole no WhatsApp."); } catch { toast("Não deu para copiar automaticamente.", true); } };
+    $("#stXls", m).onclick = () => { const wb = XLSX.utils.book_new(); const rows = []; groups.forEach(([l, it]) => { it.forEach((e) => rows.push({ Grupo: l, Descrição: e.description || e.category, "Onde / quem recebeu": e.supplier || "", Data: e.spent_at, "Valor (R$)": n(e.amount) })); rows.push({ Grupo: `Subtotal ${l}`, "Valor (R$)": +sub(it).toFixed(2) }); }); rows.push({ Grupo: "TOTAL", "Valor (R$)": +tot.toFixed(2) });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Extrato"); XLSX.writeFile(wb, `92Factory_gastos_${pt.name}_${today()}.xlsx`); };
+  }, true);
 }
 function partnerNew() {
   const pt = partner();
@@ -817,6 +834,7 @@ function bindPage(k) {
     $$("[data-goto]").forEach((b) => (b.onclick = () => { finTab = b.dataset.goto; store.set("finTab", finTab); route(); }));
     $("#newExp") && ($("#newExp").onclick = () => expenseForm(null, "despesa", { category: "Outros" }));
     $("#ptNew") && ($("#ptNew").onclick = partnerNew);
+    $("#ptStmt") && ($("#ptStmt").onclick = partnerStatement);
     $$("[data-ptf]").forEach((b) => (b.onclick = () => { ptF = b.dataset.ptf; route(); }));
     $$("[data-fixpay]").forEach((b) => (b.onclick = () => { const f = S.fixed.find((x) => x.id === b.dataset.fixpay); const mes = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); expenseForm(null, "despesa", { category: /alug|condom/i.test(f.name) ? "Aluguel e condomínio" : "Contas (luz, água, internet)", amount: f.amount, description: `${f.name} — ${mes}`, paidBy: partner()?.email }); }));
     $("#lojaImp") && ($("#lojaImp").onclick = lojaImportModal);
