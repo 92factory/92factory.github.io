@@ -325,3 +325,4 @@ table.tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
 .rm-opt--danger b { color: var(--bad); }
 .rm-opt--danger:hover { border-color: var(--bad); background: rgba(255,90,58,.06); }
 @media (max-width: 560px) { [data-fix].cell-in { width: 78px; } [data-fixpay] { padding: 0 10px; } }
+@media (max-width: 560px) { .row:has([data-fix]) { flex-wrap: wrap; row-gap: 8px; } .row:has([data-fix]) > div:first-child { flex-basis: 100%; } .row:has([data-fix]) [data-fix] { margin-left: auto; } }
