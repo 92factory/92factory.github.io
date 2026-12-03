@@ -61,7 +61,7 @@ const sStep = (s) => (SHIP_STATUS.find((x) => x[0] === s) || [0, 0, 0])[2];
 const sBadge = (s) => ({ entregue: "ok", aguardando_taxa: "warn", fiscalizacao: "warn", problema: "bad", saiu_entrega: "info", em_transito: "info", taxa_paga: "ok" }[s] || "orange");
 const PAY = ["Pix", "Dinheiro", "Crédito", "Débito", "Transferência", "Outro"];
 const CHANNELS = ["Instagram", "WhatsApp", "Loja", "Site", "Indicação", "Outro"];
-const EXP_CATS = ["Frete nacional", "Embalagem", "Marketing", "Taxas e impostos", "Plataforma / Agente", "Retirada sócio", "Outros"];
+const EXP_CATS = ["Aluguel e condomínio", "Contas (luz, água, internet)", "Taxa dos Correios", "Frete nacional", "Embalagem", "Marketing", "Taxas e impostos", "Plataforma / Agente", "Retirada sócio", "Outros"];
 
 /* ---------- state ---------- */
 const S = { fixed: [], user: null, companies: [], cid: null, company: null, members: [], products: [], moves: [], shipments: [], sales: [], expenses: [], cart: [], period: store.get("period", "mes"), channel: null, correios: null };
@@ -97,8 +97,9 @@ const C = {
   spent(e) { return e.amount != null && !PLANNED.includes(e.status); },
   monthsIn(P, start) { const now = new Date(); const s = new Date((start || today()) + "T00:00:00"); if (s > now) return 0; if (P === "mes" || P === "30") return 1; const from = P === "ano" ? new Date(now.getFullYear(), 0, 1) : s; const f = from < s ? s : from; return (now.getFullYear() - f.getFullYear()) * 12 + now.getMonth() - f.getMonth() + 1; },
   fixedTotal(P) { return S.fixed.filter((f) => f.active && f.amount != null).reduce((a, f) => a + n(f.amount) * C.monthsIn(P, f.start_month), 0); },
-  opExp(P) { return S.expenses.filter((e) => e.kind !== "correios" && e.category !== "Retirada sócio" && C.spent(e) && C.inPeriod(e.spent_at, P)); },
-  opExpTotal(P) { return C.opExp(P).reduce((a, e) => a + n(e.amount), 0) + C.fixedTotal(P); },
+  partnerPaid(e) { return !!e.paid_by && e.category !== "Retirada sócio"; },
+  opExp(P) { return S.expenses.filter((e) => e.kind !== "correios" && e.category !== "Retirada sócio" && !C.partnerPaid(e) && C.spent(e) && C.inPeriod(e.spent_at, P)); },
+  opExpTotal(P) { return C.opExp(P).reduce((a, e) => a + n(e.amount), 0); },
 };
 const PLANNED = ["Falta comprar", "Falta fazer"];
 const LOJA_ST = ["Já tenho", "A caminho", "Pago", "Em andamento", "Falta comprar", "Falta fazer"];
@@ -245,7 +246,7 @@ function pageHome() {
     <div class="kpis">
       <div class="kpi kpi--hero"><span>Faturamento</span><b>${brl(rev)}</b><small>${paid.length} venda${paid.length === 1 ? "" : "s"} paga${paid.length === 1 ? "" : "s"}${pending ? ` · ${brl(pending)} a receber` : ""}</small></div>
       <div class="kpi"><span>Lucro bruto</span><b class="${profit < 0 ? "neg" : ""}">${brl(profit)}</b><small>Margem ${pct(rev ? profit / rev : NaN)} · já com frete e taxas</small></div>
-      <div class="kpi"><span>Lucro líquido</span><b class="${profit - exp < 0 ? "neg" : ""}">${brl(profit - exp)}</b><small>Depois de ${brl(exp)} em despesas e custos fixos</small></div>
+      <div class="kpi"><span>Lucro líquido</span><b class="${profit - exp < 0 ? "neg" : ""}">${brl(profit - exp)}</b><small>Depois de ${brl(exp)} em despesas pagas pelo caixa</small></div>
       <div class="kpi"><span>Ticket médio</span><b>${brl(paid.length ? rev / paid.length : 0)}</b><small>por venda</small></div>
     </div>
     <div class="kpis">
@@ -566,68 +567,70 @@ function shipmentForm(s) {
 }
 
 /* ---- Financeiro ---- */
-let finTab = store.get("finTab", "resumo"), lojaF = "";
-function finTabs() { return `<div class="seg tabs" id="finTabs">${[["resumo", "Resumo"], ["loja", "Compras da loja"], ["fixos", "Custos fixos"], ["correios", "Taxa dos Correios"]].map(([k, l]) => `<button data-t="${k}" class="${finTab === k ? "on" : ""}">${l}</button>`).join("")}</div>`; }
+let finTab = store.get("finTab", "resumo"), lojaF = "", ptF = "";
+if (finTab === "loja" || finTab === "correios") finTab = "socio";
+const partner = () => S.company?.settings?.partner_tab || null;
+const isPartnerExp = (e) => { const pt = partner(); return pt && (e.paid_by || "").toLowerCase() === pt.email.toLowerCase() && e.category !== "Retirada sócio"; };
+function finTabs() { const pt = partner(); return `<div class="seg tabs" id="finTabs">${[["resumo", "Resumo da loja"], ...(pt ? [["socio", `${pt.name} · Finanças da loja`]] : []), ["fixos", "Custos fixos"]].map(([k, l]) => `<button data-t="${k}" class="${finTab === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`; }
+const groupOf = (e) => e.kind === "loja" ? "loja" : e.kind === "correios" ? "correios" : e.category === "Aluguel e condomínio" ? "aluguel" : e.category === "Contas (luz, água, internet)" ? "contas" : "outros";
+const GROUPS = [["loja", "Compras da loja"], ["correios", "Taxa dos Correios"], ["aluguel", "Aluguel e condomínio"], ["contas", "Contas (luz, água, internet)"], ["outros", "Outros gastos"]];
 function pageFinance() {
-  if (finTab === "loja") return pageLoja();
+  if (finTab === "socio" && partner()) return pagePartner();
   if (finTab === "fixos") return pageFixed();
-  if (finTab === "correios") return pageCorreios();
   const P = S.period;
   const sales = S.sales.filter((s) => s.status === "paga" && C.inPeriod(s.sold_at, P));
   const rev = sales.reduce((a, s) => a + n(s.total), 0), shipIn = sales.reduce((a, s) => a + n(s.shipping_charged), 0);
   const sold = { prod: 0, frete: 0, correios: 0, outras: 0 };
   sales.forEach((s) => (s.items || []).forEach((it) => { const p = S.products.find((x) => x.id === it.product_id); const k = p ? C.parts(p) : { prod: n(it.unit_cost), frete: 0, correios: 0, outras: 0 }; for (const f in sold) sold[f] += k[f] * n(it.qty); }));
   const cogs = sold.prod + sold.frete + sold.correios + sold.outras;
+  const cash = C.opExp(P), cashTot = cash.reduce((a, e) => a + n(e.amount), 0);
   const exps = S.expenses.filter((e) => C.inPeriod(e.spent_at, P));
-  const loja = C.opExp(P).filter((e) => e.kind === "loja").reduce((a, e) => a + n(e.amount), 0);
-  const other = C.opExp(P).filter((e) => e.kind !== "loja").reduce((a, e) => a + n(e.amount), 0);
-  const fixed = C.fixedTotal(P), withdraw = exps.filter((e) => e.category === "Retirada sócio"), wTot = withdraw.reduce((a, e) => a + n(e.amount), 0);
-  const gross = rev - shipIn - cogs, net = gross - loja - fixed - other;
-  // investimento total (compras no período)
-  const inv = { prod: 0, frete: 0, correios: 0 }; S.moves.filter((m) => m.type === "entrada" && C.inPeriod(m.created_at, P)).forEach((m) => { const p = S.products.find((x) => x.id === m.product_id); if (!p) return; const k = C.parts(p); inv.prod += k.prod * m.qty; inv.frete += k.frete * m.qty; inv.correios += (k.correios + k.outras) * m.qty; });
-  const invTot = inv.prod + inv.frete + inv.correios + loja + fixed + other;
+  const withdraw = exps.filter((e) => e.category === "Retirada sócio"), wTot = withdraw.reduce((a, e) => a + n(e.amount), 0);
+  const gross = rev - shipIn - cogs, net = gross - cashTot;
+  const pt = partner(); const ptTot = S.expenses.filter((e) => isPartnerExp(e) && C.spent(e)).reduce((a, e) => a + n(e.amount), 0);
   const owners = S.members.filter((m) => m.role !== "equipe" && !m.email.endsWith("@92factory.local")); const split = S.company.settings?.split || {};
   const byPay = {}; sales.forEach((s) => (byPay[s.payment_method || "Outro"] = (byPay[s.payment_method || "Outro"] || 0) + n(s.total)));
-  const others = exps.filter((e) => e.kind !== "loja" && e.kind !== "correios");
-  return ph("Dinheiro", "Financeiro", "Resultado do período, custos e divisão entre sócios.", `${periodSeg()}<button class="btn btn--orange btn--sm" id="newExp">${ico("plus")}Lançar despesa</button>`) + finTabs() + `
-  <div class="stack"><div class="kpis"><div class="kpi kpi--hero"><span>Lucro líquido</span><b>${brl(net)}</b><small>margem ${pct(rev ? net / rev : NaN)}</small></div><div class="kpi"><span>Receita</span><b>${brl(rev)}</b><small>${sales.length} vendas pagas</small></div><div class="kpi"><span>Custos totais</span><b>${brl(invTot)}</b><small>produtos, frete, Correios, loja e fixos</small></div><div class="kpi"><span>Taxa dos Correios</span><b>${brl(inv.correios)}</b><small>já somada nos custos</small></div></div>
-  <div class="cols"><div class="stack"><div class="panel"><h2>Custos totais do período</h2><div class="kv">
-    <span>Produtos (¥ convertido)</span><b>${brl(inv.prod)}</b><span>Frete</span><b>${brl(inv.frete)}</b><span>Taxa dos Correios</span><b>${brl(inv.correios)}</b><span>Compras da loja</span><b>${brl(loja)}</b><span>Custos fixos (aluguel, condomínio…)</span><b>${brl(fixed)}</b><span>Outras despesas</span><b>${brl(other)}</b>
-    <span><b style="text-align:left;color:var(--orange)">Total</b></span><b style="color:var(--orange)">${brl(invTot)}</b></div>${S.fixed.some((f) => f.active && f.amount == null) ? `<p class="muted" style="font-size:12px;margin:10px 0 0">Ainda sem valor: ${S.fixed.filter((f) => f.active && f.amount == null).map((f) => esc(f.name)).join(", ")}. <button class="link" data-goto="fixos">Preencher</button></p>` : ""}</div>
-    <div class="panel"><h2>Demonstrativo de vendas</h2><div class="kv">
+  return ph("Dinheiro", "Financeiro", "Dinheiro da loja: vendas e gastos pagos pelo caixa. O que os sócios pagam do próprio bolso fica na aba de cada um.", `${periodSeg()}<button class="btn btn--orange btn--sm" id="newExp">${ico("plus")}Lançar despesa do caixa</button>`) + finTabs() + `
+  <div class="stack"><div class="kpis"><div class="kpi kpi--hero"><span>Lucro líquido</span><b>${brl(net)}</b><small>margem ${pct(rev ? net / rev : NaN)}</small></div><div class="kpi"><span>Receita</span><b>${brl(rev)}</b><small>${sales.length} vendas pagas</small></div><div class="kpi"><span>Custo dos produtos vendidos</span><b>${brl(cogs)}</b><small>com frete e taxa dos Correios</small></div><div class="kpi"><span>Despesas do caixa</span><b>${brl(cashTot)}</b><small>${cash.length} lançamento(s)</small></div></div>
+  ${pt ? `<button class="note note--muted" data-goto="socio" style="text-align:left;cursor:pointer">${esc(pt.name)} já pagou <b style="color:var(--text)">${brl(ptTot)}</b> do próprio bolso para a loja. Ver em <span class="link">${esc(pt.name)} · Finanças da loja</span></button>` : ""}
+  <div class="cols"><div class="stack"><div class="panel"><h2>Demonstrativo</h2><div class="kv">
     <span>Receita bruta das vendas</span><b>${brl(rev)}</b><span>(−) Frete repassado ao cliente</span><b>${brl(-shipIn)}</b><span>(−) Produto</span><b>${brl(-sold.prod)}</b><span>(−) Frete</span><b>${brl(-sold.frete)}</b><span>(−) Taxa dos Correios</span><b>${brl(-(sold.correios + sold.outras))}</b>
-    <span><b style="text-align:left">Lucro bruto</b></span><b>${brl(gross)}</b><span>(−) Compras da loja</span><b>${brl(-loja)}</b><span>(−) Custos fixos</span><b>${brl(-fixed)}</b><span>(−) Outras despesas</span><b>${brl(-other)}</b><span><b style="text-align:left;color:var(--orange)">Lucro líquido</b></span><b style="color:var(--orange)">${brl(net)}</b><span>Retiradas dos sócios</span><b>${brl(wTot)}</b></div></div></div>
-  <div class="stack"><div class="panel"><h2>Divisão entre sócios</h2>${owners.length ? `<div class="rows">${owners.map((o) => { const sh = split[o.email] ?? 100 / owners.length; const w = withdraw.filter((e) => (e.paid_by || "").toLowerCase() === o.email.toLowerCase()).reduce((a, e) => a + n(e.amount), 0); return `<div class="row"><div><b>${esc(o.display_name || o.email.split("@")[0])}</b><div class="cell-sub">${sh.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% · já retirou ${brl(w)}</div></div><div class="r"><b>${brl(net * sh / 100)}</b><div class="cell-sub">saldo ${brl(net * sh / 100 - w)}</div></div></div>`; }).join("")}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Percentuais em Ajustes › Pessoas. Retiradas: lance uma despesa “Retirada sócio”.</p>` : `<div class="empty">Sem sócios cadastrados.</div>`}</div>
-    <div class="panel"><h2>Recebido por forma de pagamento</h2>${Object.keys(byPay).length ? `<div class="rows">${Object.entries(byPay).sort((a, b) => b[1] - a[1]).map(([k2, v]) => `<div class="row"><div><b>${esc(k2)}</b><div class="bar" style="margin-top:6px"><i style="width:${(v / rev) * 100}%"></i></div></div><div class="r">${brl(v)}</div></div>`).join("")}</div>` : `<div class="empty">Nenhum recebimento.</div>`}</div>
-    <div class="panel"><h2>Outras despesas</h2>${others.length ? `<div class="rows">${others.map((e) => `<div class="row click" data-exp="${e.id}"><div><b>${esc(e.description || e.category)}</b><div class="cell-sub">${fdate(e.spent_at)} · ${esc(e.category)}${e.paid_by ? " · " + esc(who(e.paid_by)) : ""}</div></div><div class="r"><b>${brl(e.amount)}</b></div></div>`).join("")}</div>` : `<div class="empty"><span>Embalagens, frete para cliente, anúncios…</span></div>`}</div></div></div></div>`;
+    <span><b style="text-align:left">Lucro bruto</b></span><b>${brl(gross)}</b><span>(−) Despesas pagas pelo caixa</span><b>${brl(-cashTot)}</b><span><b style="text-align:left;color:var(--orange)">Lucro líquido</b></span><b style="color:var(--orange)">${brl(net)}</b><span>Retiradas dos sócios</span><b>${brl(wTot)}</b></div></div>
+    <div class="panel"><h2>Despesas do caixa</h2>${cash.length ? `<div class="rows">${cash.map((e) => `<div class="row click" data-exp="${e.id}"><div><b>${esc(e.description || e.category)}</b><div class="cell-sub">${fdate(e.spent_at)} · ${esc(e.category)}</div></div><div class="r"><b>${brl(e.amount)}</b></div></div>`).join("")}</div>` : `<div class="empty"><span>Nenhuma despesa paga pelo caixa da loja no período.</span></div>`}</div></div>
+  <div class="stack"><div class="panel"><h2>Divisão entre sócios</h2>${owners.length ? `<div class="rows">${owners.map((o) => { const sh = split[o.email] ?? 100 / owners.length; const w = withdraw.filter((e) => (e.paid_by || "").toLowerCase() === o.email.toLowerCase()).reduce((a, e) => a + n(e.amount), 0); return `<div class="row"><div><b>${esc(o.display_name || o.email.split("@")[0])}</b><div class="cell-sub">${sh.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% · já retirou ${brl(w)}</div></div><div class="r"><b>${brl(net * sh / 100)}</b><div class="cell-sub">saldo ${brl(net * sh / 100 - w)}</div></div></div>`; }).join("")}</div>` : `<div class="empty">Sem sócios cadastrados.</div>`}</div>
+    <div class="panel"><h2>Recebido por forma de pagamento</h2>${Object.keys(byPay).length ? `<div class="rows">${Object.entries(byPay).sort((a, b) => b[1] - a[1]).map(([k2, v]) => `<div class="row"><div><b>${esc(k2)}</b><div class="bar" style="margin-top:6px"><i style="width:${(v / rev) * 100}%"></i></div></div><div class="r">${brl(v)}</div></div>`).join("")}</div>` : `<div class="empty">Nenhum recebimento.</div>`}</div></div></div></div>`;
 }
-function pageLoja() {
-  const all = S.expenses.filter((e) => e.kind === "loja");
-  const spent = all.filter(C.spent), planned = all.filter((e) => PLANNED.includes(e.status));
-  const tot = spent.reduce((a, e) => a + n(e.amount), 0), prev = planned.reduce((a, e) => a + n(e.amount), 0);
-  const list = all.filter((e) => !lojaF || (lojaF === "falta" ? PLANNED.includes(e.status) : e.status === lojaF));
-  const areas = [...new Set(list.map((e) => e.area || "Sem ambiente"))];
-  return ph("Dinheiro", "Compras da loja", "Tudo o que foi comprado para montar a loja. Entra como gasto no Financeiro.", `<button class="btn btn--ghost btn--sm" id="lojaImp">${ico("upload")}Importar planilha</button><button class="btn btn--orange btn--sm" id="lojaNew">${ico("plus")}Novo item</button>`) + finTabs() + `
-  <div class="stack"><div class="kpis"><div class="kpi kpi--hero"><span>Total gasto</span><b>${brl(tot)}</b><small>itens já pagos</small></div><div class="kpi"><span>Itens comprados</span><b>${spent.length}</b><small>${all.filter((e) => e.status === "A caminho").length} a caminho</small></div><div class="kpi"><span>Itens que faltam</span><b>${planned.length}</b><small>comprar ou fazer</small></div><div class="kpi"><span>Previsto pro que falta</span><b>${brl(prev)}</b><small>${planned.filter((e) => e.amount == null).length} sem valor ainda</small></div></div>
-  <div class="chips">${[["", "Todos"], ["Já tenho", "Já tenho"], ["A caminho", "A caminho"], ["falta", "Falta"]].map(([k, l]) => `<button class="chip ${lojaF === k ? "on" : ""}" data-lf="${k}">${l}</button>`).join("")}</div>
-  ${list.length ? areas.map((a) => { const it = list.filter((e) => (e.area || "Sem ambiente") === a); return `<div class="panel"><h2>${esc(a)} <span class="muted" style="font-size:12px;font-weight:500">${brl(it.filter(C.spent).reduce((x, e) => x + n(e.amount), 0))}</span></h2><div class="rows">${it.map((e) => `<div class="row click" data-exp="${e.id}"><div><b>${esc(e.description)}</b><div class="cell-sub">${esc([e.supplier, e.notes].filter(Boolean).join(" · "))}</div></div><span class="badge badge--${stBadge(e.status)}">${esc(e.status || "—")}</span><div class="r" style="min-width:92px"><b>${e.amount == null ? '<span class="muted">—</span>' : brl(e.amount)}</b></div></div>`).join("")}</div></div>`; }).join("") : `<div class="panel"><div class="empty"><b>Nenhum item</b><span>Importe a planilha de montagem ou adicione um item.</span></div></div>`}</div>`;
+function pagePartner() {
+  const pt = partner(); const mine = S.expenses.filter(isPartnerExp);
+  const spent = mine.filter(C.spent), planned = mine.filter((e) => e.kind === "loja" && PLANNED.includes(e.status));
+  const sum = (g) => spent.filter((e) => groupOf(e) === g).reduce((a, e) => a + n(e.amount), 0);
+  const tot = spent.reduce((a, e) => a + n(e.amount), 0);
+  const correiosTot = sum("correios"), units = S.products.filter((p) => C.parts(p).correios > 0).length;
+  const list = (g) => mine.filter((e) => groupOf(e) === g && (g !== "loja" || !PLANNED.includes(e.status)));
+  const row = (e) => `<div class="row click" data-exp="${e.id}"><div><b>${esc(e.description || e.category)}</b><div class="cell-sub">${esc([fdate(e.spent_at), e.supplier, e.area, e.notes].filter(Boolean).join(" · "))}</div></div>${e.kind === "loja" && e.status ? `<span class="badge badge--${stBadge(e.status)}">${esc(e.status)}</span>` : ""}<div class="r" style="min-width:96px"><b>${e.amount == null ? '<span class="muted">—</span>' : brl(e.amount)}</b></div></div>`;
+  const shown = GROUPS.filter(([g]) => (!ptF || ptF === g) && list(g).length);
+  return ph("Dinheiro", `${esc(pt.name)} · Finanças da loja`, `Tudo o que ${esc(pt.name)} pagou do próprio bolso para a loja.`, `<button class="btn btn--ghost btn--sm" id="lojaImp">${ico("upload")}Importar planilha</button><button class="btn btn--orange btn--sm" id="ptNew">${ico("plus")}Lançar gasto</button>`) + finTabs() + `
+  <div class="stack"><div class="kpis"><div class="kpi kpi--hero"><span>Total gasto por ${esc(pt.name)}</span><b>${brl(tot)}</b><small>${spent.length} lançamentos</small></div><div class="kpi"><span>Compras da loja</span><b>${brl(sum("loja"))}</b><small>${planned.length} itens ainda faltam</small></div><div class="kpi"><span>Taxa dos Correios</span><b>${brl(correiosTot)}</b><small>${units ? `${brl(correiosTot / units)} por par, já no custo final` : "somada no custo dos produtos"}</small></div><div class="kpi"><span>Aluguel e condomínio</span><b>${brl(sum("aluguel"))}</b><small>${sum("contas") + sum("outros") ? `+ ${brl(sum("contas") + sum("outros"))} em contas e outros` : "imobiliária"}</small></div></div>
+  <div class="chips">${[["", "Tudo"], ...GROUPS].filter(([g]) => !g || list(g).length || (g === "loja" && planned.length)).map(([g, l]) => `<button class="chip ${ptF === g ? "on" : ""}" data-ptf="${g}">${esc(l)}</button>`).join("")}</div>
+  ${shown.map(([g, l]) => `<div class="panel"><h2>${esc(l)} <span class="muted" style="font-size:13px;font-weight:600">${brl(sum(g))}</span></h2>${g === "correios" ? `<p class="muted" style="margin:-6px 0 10px;font-size:12.5px">Toda taxa dos Correios lançada soma aqui e é dividida entre os pares do pacote.</p>` : ""}<div class="rows">${list(g).map(row).join("")}</div></div>`).join("") || (ptF === "loja" ? "" : `<div class="panel"><div class="empty"><b>Nenhum gasto</b><span>Toque em “Lançar gasto”.</span></div></div>`)}
+  ${(!ptF || ptF === "loja") && planned.length ? `<div class="panel"><h2>Ainda falta comprar ou fazer <span class="muted" style="font-size:13px;font-weight:600">${planned.length} itens · não entram no total</span></h2><div class="rows">${planned.map(row).join("")}</div></div>` : ""}</div>`;
+}
+function partnerNew() {
+  const pt = partner();
+  openModal(`<div class="modal__head"><div><h2>Lançar gasto de ${esc(pt.name)}</h2><p class="muted">O que foi pago?</p></div><button class="icon-btn" data-close>${ico("x")}</button></div>
+  <div class="stack">${[["correios", "Taxa dos Correios", "Soma no total de taxas e entra no custo dos pares"], ["loja", "Compra para a loja", "Móveis, decoração, embalagens…"], ["Aluguel e condomínio", "Aluguel e condomínio", "Imobiliária, condomínio, taxas condominiais"], ["Contas (luz, água, internet)", "Contas", "Luz, água, internet"], ["Outros", "Outro gasto", "Qualquer outra coisa"]].map(([k, l, d]) => `<button class="rm-opt" data-pick="${esc(k)}"><b>${l}</b><span>${d}</span></button>`).join("")}</div>`, (m) => {
+    $$("[data-pick]", m).forEach((b) => (b.onclick = () => { const k = b.dataset.pick; closeModal(); if (k === "correios" || k === "loja") expenseForm(null, k, { paidBy: pt.email }); else expenseForm(null, "despesa", { paidBy: pt.email, category: k }); }));
+  });
 }
 function pageFixed() {
   const act = S.fixed.filter((f) => f.active); const tot = act.reduce((a, f) => a + n(f.amount), 0); const pend = act.filter((f) => f.amount == null);
-  return ph("Dinheiro", "Custos fixos", "Contas que se repetem todo mês. Entram no lucro líquido de cada mês.", `<button class="btn btn--orange btn--sm" id="fixNew">${ico("plus")}Novo custo fixo</button>`) + finTabs() + `
-  <div class="stack"><div class="kpis"><div class="kpi kpi--hero"><span>Total por mês</span><b>${brl(tot)}</b><small>${pend.length ? `sem ${pend.map((f) => esc(f.name.toLowerCase())).join(" e ")}` : "todos com valor"}</small></div><div class="kpi"><span>Contas</span><b>${act.length}</b><small>ativas</small></div><div class="kpi"><span>Aguardando valor</span><b>${pend.length}</b><small>${pend.map((f) => esc(f.name)).join(", ") || "nenhuma"}</small></div><div class="kpi"><span>No ano</span><b>${brl(C.fixedTotal("ano"))}</b><small>desde o início de cada conta</small></div></div>
-  <div class="panel"><p class="muted" style="margin:0 0 12px;font-size:13px">Quando a conta de luz ou internet chegar, digite o valor e ele entra nos custos.</p><div class="rows">${S.fixed.map((f) => `<div class="row"><div><b>${esc(f.name)}</b><div class="cell-sub">desde ${new Date(f.start_month + "T00:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}${f.due_day ? ` · vence dia ${f.due_day}` : ""}${f.active ? "" : " · pausado"}</div></div>${f.amount == null ? '<span class="badge badge--warn">Aguardando valor</span>' : ""}<input class="cell-in" data-fix="${f.id}" inputmode="decimal" value="${f.amount == null ? "" : String(f.amount).replace(".", ",")}" placeholder="R$ 0,00" aria-label="Valor de ${esc(f.name)}"><button class="icon-btn" data-fixedit="${f.id}" title="Editar">${ico("edit")}</button></div>`).join("") || `<div class="empty">Nenhum custo fixo.</div>`}</div></div></div>`;
+  const mStart = today().slice(0, 8) + "01"; const paidMonth = S.expenses.filter((e) => ["Aluguel e condomínio", "Contas (luz, água, internet)"].includes(e.category) && e.spent_at >= mStart).reduce((a, e) => a + n(e.amount), 0);
+  return ph("Dinheiro", "Custos fixos", "Valor previsto de cada conta por mês. Quando pagar, toque em “Pagar” para lançar o gasto.", `<button class="btn btn--orange btn--sm" id="fixNew">${ico("plus")}Novo custo fixo</button>`) + finTabs() + `
+  <div class="stack"><div class="kpis"><div class="kpi kpi--hero"><span>Previsto por mês</span><b>${brl(tot)}</b><small>${pend.length ? `sem ${pend.map((f) => esc(f.name.toLowerCase())).join(", ")}` : "todas com valor"}</small></div><div class="kpi"><span>Pago neste mês</span><b>${brl(paidMonth)}</b><small>aluguel, condomínio e contas</small></div><div class="kpi"><span>Contas</span><b>${act.length}</b><small>ativas</small></div><div class="kpi"><span>Aguardando valor</span><b>${pend.length}</b><small>${pend.map((f) => esc(f.name)).join(", ") || "nenhuma"}</small></div></div>
+  <div class="panel"><p class="muted" style="margin:0 0 12px;font-size:13px">O valor previsto não entra sozinho nas contas. O que conta é o pagamento lançado.</p><div class="rows">${S.fixed.map((f) => `<div class="row"><div><b>${esc(f.name)}</b><div class="cell-sub">desde ${new Date(f.start_month + "T00:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}${f.due_day ? ` · vence dia ${f.due_day}` : ""}${f.active ? "" : " · pausado"}</div></div>${f.amount == null ? '<span class="badge badge--warn">Aguardando valor</span>' : ""}<input class="cell-in" data-fix="${f.id}" inputmode="decimal" value="${f.amount == null ? "" : String(f.amount).replace(".", ",")}" placeholder="R$ 0,00" aria-label="Valor de ${esc(f.name)}"><button class="btn btn--ghost btn--sm" data-fixpay="${f.id}">Pagar</button><button class="icon-btn" data-fixedit="${f.id}" title="Editar">${ico("edit")}</button></div>`).join("") || `<div class="empty">Nenhum custo fixo.</div>`}</div></div></div>`;
 }
-function pageCorreios() {
-  const list = S.expenses.filter((e) => e.kind === "correios"); const ships = S.shipments.filter((s) => n(s.correios_fee_brl) + n(s.import_tax_brl) + n(s.icms_brl));
-  const tot = list.reduce((a, e) => a + n(e.amount), 0) + ships.reduce((a, s) => a + n(s.correios_fee_brl) + n(s.import_tax_brl) + n(s.icms_brl), 0);
-  const units = S.products.reduce((a, p) => a + (C.parts(p).correios ? 1 : 0), 0);
-  return ph("Dinheiro", "Taxa dos Correios", "Impostos e taxas pagos para liberar os pacotes. Separados aqui, mas somados no custo final de cada produto.", `<button class="btn btn--orange btn--sm" id="tcNew">${ico("plus")}Lançar taxa</button>`) + finTabs() + `
-  <div class="stack"><div class="kpis"><div class="kpi kpi--hero"><span>Total pago aos Correios</span><b>${brl(tot)}</b><small>${list.length + ships.length} lançamento(s)</small></div><div class="kpi"><span>Produtos com a taxa</span><b>${units}</b><small>no custo final</small></div><div class="kpi"><span>Média por produto</span><b>${brl(units ? tot / units : 0)}</b><small>dividida igualmente entre as peças</small></div><div class="kpi"><span>Taxas pendentes</span><b>${S.shipments.filter((s) => s.tax_generated && !s.tax_paid).length}</b><small>pacotes com taxa gerada</small></div></div>
-  <div class="panel"><div class="rows">${list.map((e) => { const sh = S.shipments.find((x) => x.id === e.shipment_id); return `<div class="row click" data-exp="${e.id}"><div><b>${esc(e.description || "Taxa dos Correios")}</b><div class="cell-sub">${fdate(e.spent_at)}${sh ? " · dividida entre os produtos de " + esc(sh.name) : " · sem pacote (não entra no custo dos produtos)"}${e.notes ? " · " + esc(e.notes) : ""}</div></div><div class="r"><b>${brl(e.amount)}</b></div></div>`; }).join("")}${ships.map((s) => `<div class="row"><div><b>${esc(s.name)}</b><div class="cell-sub">valor informado no pacote</div></div><div class="r"><b>${brl(n(s.correios_fee_brl) + n(s.import_tax_brl) + n(s.icms_brl))}</b></div></div>`).join("")}${list.length + ships.length ? "" : `<div class="empty">Nenhuma taxa lançada.</div>`}</div></div></div>`;
-}
-function expenseForm(e, kind) {
-  e = e || { kind: kind || "despesa", spent_at: today(), category: kind === "loja" ? "Montagem da loja" : kind === "correios" ? "Taxa dos Correios" : EXP_CATS[0], status: kind === "loja" ? "Já tenho" : kind === "correios" ? "Pago" : null, shipment_id: kind === "correios" ? S.shipments[0]?.id : null };
+function expenseForm(e, kind, opt = {}) {
+  e = e || { kind: kind || "despesa", spent_at: today(), category: kind === "loja" ? "Montagem da loja" : kind === "correios" ? "Taxa dos Correios" : opt.category || "Outros", status: kind === "loja" ? "Já tenho" : kind === "correios" ? "Pago" : null, shipment_id: kind === "correios" ? S.shipments[0]?.id : null, paid_by: opt.paidBy || null, amount: opt.amount ?? null, description: opt.description || "" };
   const isNew = !e.id, K = e.kind || "despesa"; const fv = (v) => (v == null || v === "" ? "" : String(v).replace(".", ","));
   const title = { loja: "item da loja", correios: "taxa dos Correios", despesa: "despesa" }[K];
   openModal(`<div class="modal__head"><div><h2>${isNew ? "Novo" : "Editar"} ${title}</h2>${K === "correios" ? `<p class="muted">Escolha o pacote: o valor é dividido entre os produtos dele.</p>` : ""}</div><button class="icon-btn" data-close>${ico("x")}</button></div>
@@ -635,15 +638,18 @@ function expenseForm(e, kind) {
   <div class="grid2"><label class="field"><span>Valor (R$)</span><input id="e_v" inputmode="decimal" value="${fv(e.amount)}" ${K === "loja" ? "" : "required"} placeholder="${K === "loja" ? "deixe vazio se ainda não sabe" : "0,00"}"></label><label class="field"><span>Data</span><input type="date" id="e_d" value="${e.spent_at || today()}"></label>
   ${K === "loja" ? `<label class="field"><span>Status</span><select id="e_st">${LOJA_ST.map((x) => `<option ${e.status === x ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="field"><span>Ambiente</span><input id="e_area" list="areaList" value="${esc(e.area || "")}"><datalist id="areaList">${[...new Set(["Sala", "Banheiro", "Entrada", "Envios", "Área do café", "Geral", ...S.expenses.map((x) => x.area).filter(Boolean)])].map((a) => `<option>${esc(a)}</option>`).join("")}</datalist></label><label class="field" style="grid-column:1/-1"><span>Onde comprou</span><input id="e_sup" value="${esc(e.supplier || "")}" placeholder="Mercado Livre, Shopee…"></label>` : ""}
   ${K === "correios" ? `<label class="field" style="grid-column:1/-1"><span>Pacote</span><select id="e_ship">${S.shipments.map((s) => `<option value="${s.id}" ${s.id === e.shipment_id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}<option value="" ${e.shipment_id ? "" : "selected"}>Nenhum (não entra no custo dos produtos)</option></select></label>` : ""}
-  ${K === "despesa" ? `<label class="field"><span>Categoria</span><select id="e_c">${EXP_CATS.map((c) => `<option ${e.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></label><label class="field"><span>Pago por / retirado por</span><select id="e_p"><option value="">Caixa da empresa</option>${S.members.map((m2) => `<option value="${esc(m2.email)}" ${e.paid_by === m2.email ? "selected" : ""}>${esc(m2.display_name || who(m2.email))}</option>`).join("")}</select></label>` : ""}</div>
+  ${K === "despesa" ? `<label class="field"><span>Categoria</span><select id="e_c">${EXP_CATS.map((c) => `<option ${e.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></label>` : ""}
+  <label class="field"><span>Quem pagou</span><select id="e_p"><option value="">Caixa da loja</option>${S.members.filter((m2) => !m2.email.endsWith("@92factory.local")).map((m2) => `<option value="${esc(m2.email)}" ${(e.paid_by || "").toLowerCase() === m2.email.toLowerCase() ? "selected" : ""}>${esc(m2.display_name || who(m2.email))} (do próprio bolso)</option>`).join("")}</select></label></div>
   <label class="field"><span>Observações</span><input id="e_obs" value="${esc(e.notes || "")}"></label>
   <div class="modal__foot">${isNew ? "" : `<button type="button" class="btn btn--danger btn--sm spacer" id="eDel">${ico("trash")}Apagar</button>`}<button type="button" class="btn btn--ghost" data-close>Cancelar</button><button class="btn btn--orange">${isNew ? "Lançar" : "Salvar"}</button></div></form>`, (m) => {
     $("#ef", m).onsubmit = async (ev) => { ev.preventDefault(); const v = $("#e_v", m).value.trim();
       const row = { company_id: S.cid, kind: K, description: $("#e_desc", m).value.trim() || null, amount: v === "" ? null : num(v), spent_at: $("#e_d", m).value || today(), notes: $("#e_obs", m).value.trim() || null, category: K === "loja" ? "Montagem da loja" : K === "correios" ? "Taxa dos Correios" : $("#e_c", m).value };
       if (K === "loja") Object.assign(row, { status: $("#e_st", m).value, area: $("#e_area", m).value.trim() || null, supplier: $("#e_sup", m).value.trim() || null });
       if (K === "correios") Object.assign(row, { status: "Pago", shipment_id: $("#e_ship", m).value || null });
-      if (K === "despesa") Object.assign(row, { paid_by: $("#e_p", m).value || null });
-      try { if (isNew) await q(sb.from("ctl_expenses").insert(row)); else await q(sb.from("ctl_expenses").update(row).eq("id", e.id)); closeModal(); toast(isNew ? "Lançado" : "Salvo"); await refresh(); } catch (err) { fail(err); } };
+      row.paid_by = $("#e_p", m).value || null;
+      let msg = isNew ? "Lançado" : "Salvo";
+      if (K === "despesa" && (row.category === "Taxa dos Correios" || /correio/i.test(row.description || ""))) { Object.assign(row, { kind: "correios", category: "Taxa dos Correios", status: "Pago", shipment_id: e.shipment_id || S.shipments[0]?.id || null }); msg = "Somado à Taxa dos Correios"; }
+      try { if (isNew) await q(sb.from("ctl_expenses").insert(row)); else await q(sb.from("ctl_expenses").update(row).eq("id", e.id)); closeModal(); toast(msg); await refresh(); } catch (err) { fail(err); } };
     $("#eDel", m) && ($("#eDel", m).onclick = () => confirmBox("Apagar?", `“${esc(e.description || e.category)}” sai do financeiro.`, "Apagar", async () => { await q(sb.from("ctl_expenses").delete().eq("id", e.id)); toast("Apagado"); await refresh(); }));
   });
 }
@@ -679,7 +685,7 @@ function lojaImportModal() {
       } catch (err) { $("#liPrev", m).innerHTML = `<div class="note">${esc(friendly(err))}</div>`; $("#liGo", m).disabled = true; } };
     $("#liGo", m).onclick = async () => { const b = $("#liGo", m); b.disabled = true; b.textContent = "Importando…"; const ship = $("#liS", m).value || null;
       try { const ins = [];
-        for (const r of rows) { const row = { company_id: S.cid, kind: r.kind, category: r.isC ? "Taxa dos Correios" : "Montagem da loja", description: r.d, amount: r.amount, status: r.status || (r.isC ? "Pago" : null), supplier: r.supplier, area: r.area, notes: r.notes, ...(r.isC ? { shipment_id: ship } : {}) };
+        for (const r of rows) { const row = { company_id: S.cid, paid_by: partner()?.email || null, kind: r.kind, category: r.isC ? "Taxa dos Correios" : "Montagem da loja", description: r.d, amount: r.amount, status: r.status || (r.isC ? "Pago" : null), supplier: r.supplier, area: r.area, notes: r.notes, ...(r.isC ? { shipment_id: ship } : {}) };
           if (r.match) await q(sb.from("ctl_expenses").update(row).eq("id", r.match.id)); else ins.push({ ...row, spent_at: today() }); }
         if (ins.length) await q(sb.from("ctl_expenses").insert(ins));
         closeModal(); toast(`${ins.length} novos · ${rows.length - ins.length} atualizados`); await refresh();
@@ -809,12 +815,12 @@ function bindPage(k) {
   if (k === "financeiro") {
     $$("#finTabs button").forEach((b) => (b.onclick = () => { finTab = b.dataset.t; store.set("finTab", finTab); route(); }));
     $$("[data-goto]").forEach((b) => (b.onclick = () => { finTab = b.dataset.goto; store.set("finTab", finTab); route(); }));
-    $("#newExp") && ($("#newExp").onclick = () => expenseForm(null, "despesa"));
-    $("#lojaNew") && ($("#lojaNew").onclick = () => expenseForm(null, "loja"));
+    $("#newExp") && ($("#newExp").onclick = () => expenseForm(null, "despesa", { category: "Outros" }));
+    $("#ptNew") && ($("#ptNew").onclick = partnerNew);
+    $$("[data-ptf]").forEach((b) => (b.onclick = () => { ptF = b.dataset.ptf; route(); }));
+    $$("[data-fixpay]").forEach((b) => (b.onclick = () => { const f = S.fixed.find((x) => x.id === b.dataset.fixpay); const mes = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); expenseForm(null, "despesa", { category: /alug|condom/i.test(f.name) ? "Aluguel e condomínio" : "Contas (luz, água, internet)", amount: f.amount, description: `${f.name} — ${mes}`, paidBy: partner()?.email }); }));
     $("#lojaImp") && ($("#lojaImp").onclick = lojaImportModal);
-    $("#tcNew") && ($("#tcNew").onclick = () => expenseForm(null, "correios"));
     $("#fixNew") && ($("#fixNew").onclick = () => fixedForm());
-    $$("[data-lf]").forEach((b) => (b.onclick = () => { lojaF = b.dataset.lf; route(); }));
     $$("[data-exp]").forEach((r) => (r.onclick = () => expenseForm(S.expenses.find((e) => e.id === r.dataset.exp))));
     $$("[data-fixedit]").forEach((b) => (b.onclick = () => fixedForm(S.fixed.find((f) => f.id === b.dataset.fixedit))));
     $$("[data-fix]").forEach((i) => { i.onkeydown = (e) => { if (e.key === "Enter") i.blur(); }; i.onchange = async () => { const v = i.value.trim(); try { await q(sb.from("ctl_fixed_costs").update({ amount: v === "" ? null : num(v) }).eq("id", i.dataset.fix)); toast("Valor salvo"); i.blur(); await refresh(); } catch (err) { fail(err); } }; });
