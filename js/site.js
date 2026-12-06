@@ -80,12 +80,14 @@
   }
 
   /* ---------- cartões de produto ---------- */
+  const isCut = (u) => /-sf\.png(\?|$)/i.test(u || "");
   function media(photos, alt, cover) {
     const list = (photos || []).filter(Boolean);
+    const photoMode = !cover && list.length && !list.every(isCut);
     if (!list.length) return `<div class="card__media"><div class="noise"></div></div>`;
     const imgs = list.map((u, i) => `<img src="${esc(u)}" alt="${esc(alt)}${i ? " — foto " + (i + 1) : ""}" loading="lazy" draggable="false" class="${i ? "" : "on"}">`).join("");
     const nav = list.length > 1 ? `<div class="card__nav"><button type="button" data-step="-1" aria-label="Foto anterior">‹</button><button type="button" data-step="1" aria-label="Próxima foto">›</button></div><div class="card__dots">${list.map((_, i) => `<button type="button" class="${i ? "" : "on"}" data-i="${i}" aria-label="Foto ${i + 1}"></button>`).join("")}</div>` : "";
-    return `<div class="card__media${cover ? " card__media--cover" : ""}" data-car>${cover ? "" : '<div class="noise"></div>'}${imgs}${nav}</div>`;
+    return `<div class="card__media${cover ? " card__media--cover" : photoMode ? " card__media--photo" : ""}" data-car>${cover || photoMode ? "" : '<div class="noise"></div>'}${imgs}${nav}</div>`;
   }
   function bindCarousels(root) {
     $$("[data-car]", root).forEach((c) => {
@@ -149,7 +151,7 @@
     const box = $("#heroSlides");
     const slides = items.filter((p) => p.img).slice(0, 10);
     if (!slides.length) return;
-    box.innerHTML = slides.map((p, i) => `<img src="${esc(p.img)}" alt="" class="${p.cover ? "cover " : ""}${i ? "" : "on"}" ${i > 1 ? 'loading="lazy"' : ""}>`).join("");
+    box.innerHTML = slides.map((p, i) => `<img src="${esc(p.img)}" alt="" class="${p.cover ? "cover " : !isCut(p.img) ? "photo " : ""}${i ? "" : "on"}" ${i > 1 ? 'loading="lazy"' : ""}>`).join("");
     const imgs = $$("img", box);
     let i = 0;
     const show = (n) => { i = n % slides.length; imgs.forEach((im, k) => im.classList.toggle("on", k === i)); $("#heroName").textContent = slides[i].name; $("#heroMeta").textContent = slides[i].meta; };
