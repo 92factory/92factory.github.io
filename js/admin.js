@@ -303,6 +303,7 @@
         const row = { nome: $("#pn", box).value.trim(), categoria: $("#pc", box).value, selo: $("#ps", box).value.trim().toUpperCase() || null, imagem_url: img, ativo: $("#pa", box).checked, destaque: $("#pd", box).checked };
         if (!row.nome) return toast("Dê um nome à peça", true);
         if (!row.imagem_url) return toast("Envie uma imagem", true);
+        if (!isNew && row.imagem_url !== p.imagem_url) row.imagens = null; // foto nova: o carrossel antigo sai
         try {
           if (isNew) { row.ordem = (prods.length ? Math.max(...prods.map((x) => x.ordem)) : 0) + 1; await db.insert("products", [row]); }
           else await db.update("products", `id=eq.${p.id}`, row);

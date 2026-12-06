@@ -58,7 +58,7 @@
       ["Zip Hoodie Enfants Riches Déprimés", "moletons", null, "zip-erd"],
       ["T-shirt Balenciaga BB", "camisetas", null, "tshirt-balenciaga-bb"],
       ["Hoodie Enfants Riches Déprimés", "moletons", null, "hoodie-erd"]
-    ].map(([nome, categoria, selo, f]) => ({ nome, categoria, selo, imagem_url: `img/p/${f}-sm.webp` })),
+    ].map(([nome, categoria, selo, f]) => ({ nome, categoria, selo, imagem_url: `img/p/${f}-sm.webp`, imagens: [1, 2, 3].map((i) => `img/p/c/${f}-${i}.webp`) })),
     lookbook: []
   };
   const S = JSON.parse(JSON.stringify(DEFAULTS));
@@ -331,12 +331,18 @@
     const track = $("#railTrack");
     const card = (p) => `
       <article class="pc">
-        <div class="pc__media">${p.selo ? `<span class="pc__tag${/LIMITED|RARO/i.test(p.selo) ? " pc__tag--o" : ""}">${esc(p.selo)}</span>` : ""}<img src="${esc(p.imagem_url)}" alt="${esc(p.nome)}" loading="lazy" draggable="false"></div>
+        ${(p.imagens || []).length > 1 ? `<div class="pc__media pc__media--car" data-car>${p.selo ? `<span class="pc__tag${/LIMITED|RARO/i.test(p.selo) ? " pc__tag--o" : ""}">${esc(p.selo)}</span>` : ""}${p.imagens.map((u, i) => `<img src="${esc(u)}" alt="${esc(p.nome)}${i ? " — detalhe" : ""}" loading="lazy" draggable="false" class="${i ? "" : "on"}">`).join("")}<div class="pc__dots">${p.imagens.map((_, i) => `<button type="button" class="${i ? "" : "on"}" data-i="${i}" aria-label="Foto ${i + 1}"></button>`).join("")}</div></div>` : `<div class="pc__media">${p.selo ? `<span class="pc__tag${/LIMITED|RARO/i.test(p.selo) ? " pc__tag--o" : ""}">${esc(p.selo)}</span>` : ""}<img src="${esc(p.imagem_url)}" alt="${esc(p.nome)}" loading="lazy" draggable="false"></div>`}
         <div class="pc__b"><div><h3 class="pc__name">${esc(p.nome)}</h3><p class="pc__cat">${esc(CAT[p.categoria] || p.categoria)}</p></div>
           <a class="pc__go" href="${waLink(productMsg(p.nome))}" target="_blank" rel="noopener" aria-label="Pedir ${esc(p.nome)} no WhatsApp" data-p="${esc(p.nome)}"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
       </article>`;
     const html = S.products.map(card).join("");
     track.innerHTML = html + html;
+    // carrossel de fotos em cada card: troca sozinho e pelos pontinhos
+    const cars = $$("[data-car]", track);
+    const show = (c, i) => { const imgs = $$("img", c), dots = $$(".pc__dots button", c); c.dataset.i = i; imgs.forEach((im, k) => im.classList.toggle("on", k === i)); dots.forEach((d, k) => d.classList.toggle("on", k === i)); };
+    cars.forEach((c, k) => { c.dataset.i = 0; c.dataset.o = k % 6; $$(".pc__dots button", c).forEach((d) => d.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); c.dataset.hold = Date.now(); show(c, +d.dataset.i); })); });
+    clearInterval(renderRail.t); let tick = 0;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) renderRail.t = setInterval(() => { tick++; cars.forEach((c) => { if ((tick + +c.dataset.o) % 3 || Date.now() - (+c.dataset.hold || 0) < 6000) return; const n = $$("img", c).length; show(c, (+c.dataset.i + 1) % n); }); }, 1100);
     $$(".pc__go", track).forEach((a) => a.addEventListener("click", (e) => {
       if (railState && railState.moved) { e.preventDefault(); return; }
       T.track("product_click", a.dataset.p); T.track("wa_click", "produto");
@@ -429,7 +435,7 @@
     try {
       const [settings, products, lookbook] = await Promise.all([
         NF.db.select("settings", "select=key,value"),
-        NF.db.select("products", "select=nome,categoria,selo,imagem_url,destaque,ordem&ativo=eq.true&order=ordem.asc,created_at.asc"),
+        NF.db.select("products", "select=nome,categoria,selo,imagem_url,imagens,destaque,ordem&ativo=eq.true&order=ordem.asc,created_at.asc"),
         NF.db.select("lookbook", "select=imagem_url,legenda,ordem&order=ordem.asc,created_at.asc")
       ]);
       (settings || []).forEach((s) => { if (s.key in S) S[s.key] = Array.isArray(DEFAULTS[s.key]) ? s.value : Object.assign({}, DEFAULTS[s.key], s.value); });
