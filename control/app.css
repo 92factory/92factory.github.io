@@ -326,3 +326,24 @@ table.tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
 .rm-opt--danger:hover { border-color: var(--bad); background: rgba(255,90,58,.06); }
 @media (max-width: 560px) { [data-fix].cell-in { width: 78px; } [data-fixpay] { padding: 0 10px; } }
 @media (max-width: 560px) { .row:has([data-fix]) { flex-wrap: wrap; row-gap: 8px; } .row:has([data-fix]) > div:first-child { flex-basis: 100%; } .row:has([data-fix]) [data-fix] { margin-left: auto; } }
+
+/* v1.5 — catálogo: fotos do mesmo tamanho, fundo laranja com ruído, nome sempre visível */
+.pcard__img { aspect-ratio: 1 / 1; overflow: hidden; isolation: isolate; background: radial-gradient(130% 100% at 25% 15%, #FF9259 0%, #EE5B27 48%, #A9380F 100%); }
+.pcard__img::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .55; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 180px 180px; }
+.pcard__img::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(70% 55% at 50% 58%, rgba(255,255,255,.16), transparent 70%); }
+.pcard__img img { position: absolute; inset: 8%; z-index: 1; width: 84%; height: 84%; max-width: none; object-fit: contain; border-radius: 10px; filter: drop-shadow(0 12px 18px rgba(60,14,0,.38)); }
+.pcard__img .ph-ico { position: relative; z-index: 1; font-size: 64px; color: rgba(0,0,0,.16); }
+.pcard__img .badge { z-index: 2; background: rgba(10,10,10,.74); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.pcard__body { position: relative; z-index: 1; background: var(--card-solid); flex: 1; align-content: start; }
+.pcard__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; }
+.pcard__img img { inset: 7%; width: 86%; height: 86%; object-fit: cover; border-radius: 12px; filter: none; box-shadow: 0 14px 26px rgba(60,14,0,.38), 0 0 0 1px rgba(0,0,0,.08); }
+@media (max-width: 560px) {
+  .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pcard__body { padding: 11px; gap: 6px; }
+  .pcard__name { font-size: 13.5px; }
+  .pcard__meta, .pcard__row { font-size: 11.5px; }
+  .pcard__row { flex-direction: column; gap: 1px; }
+  .pcard__price { font-size: 16px; }
+  .pcard__img .badge { top: 7px; left: 7px; height: 20px; padding: 0 7px; font-size: 10.5px; }
+  .pcard__img img { border-radius: 9px; }
+}
