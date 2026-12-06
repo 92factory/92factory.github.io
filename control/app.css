@@ -347,3 +347,17 @@ table.tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
   .pcard__img .badge { top: 7px; left: 7px; height: 20px; padding: 0 7px; font-size: 10.5px; }
   .pcard__img img { border-radius: 9px; }
 }
+
+/* v1.6 — fotos sem fundo direto no laranja */
+.pcard__img img.cut { inset: 9%; width: 82%; height: 82%; object-fit: contain; border-radius: 0; box-shadow: none; filter: drop-shadow(0 16px 14px rgba(70,16,0,.42)) drop-shadow(0 3px 3px rgba(70,16,0,.25)); }
+.viewer { border-radius: 14px; overflow: hidden; background: #000; display: grid; place-items: center; }
+.viewer img { width: 100%; max-height: 65dvh; object-fit: contain; display: block; }
+.viewer--cut { position: relative; isolation: isolate; background: radial-gradient(130% 100% at 25% 15%, #FF9259 0%, #EE5B27 48%, #A9380F 100%); padding: 6%; }
+.viewer--cut img { filter: drop-shadow(0 16px 14px rgba(70,16,0,.42)); }
+.photo:has(img[src$=".png"]) { background: radial-gradient(130% 100% at 25% 15%, #FF9259 0%, #EE5B27 48%, #A9380F 100%); }
+.photo img[src$=".png"] { object-fit: contain; padding: 6px; }
+.thumb[src$=".png"] { object-fit: contain; background: #EE5B27; padding: 3px; }
+.cutgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.cutcell { display: grid; gap: 4px; font-size: 11px; color: var(--muted); min-width: 0; }
+.cutcell img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 10px; padding: 6px; background: radial-gradient(130% 100% at 25% 15%, #FF9259 0%, #EE5B27 48%, #A9380F 100%); }
+.cutcell span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

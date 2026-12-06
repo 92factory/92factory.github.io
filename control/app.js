@@ -105,6 +105,7 @@ const PLANNED = ["Falta comprar", "Falta fazer"];
 const LOJA_ST = ["Já tenho", "A caminho", "Pago", "Em andamento", "Falta comprar", "Falta fazer"];
 const stBadge = (st) => ({ "Já tenho": "ok", Pago: "ok", "A caminho": "info", "Em andamento": "warn", "Falta comprar": "bad", "Falta fazer": "bad" }[st] || "");
 const ctag = (p) => [p.color, p.variant ? "Tam. " + p.variant : ""].filter(Boolean).join(" · ");
+const isCut = (u) => /\.png(\?|$)/i.test(u || "");
 const pimg = (p) => p.image_url || (p.photos || [])[0] || "";
 
 /* ---------- auth ---------- */
@@ -284,7 +285,7 @@ let pFilter = { q: "", cat: "", view: store.get("pview", "cards") };
 function pageProducts() {
   const cats = [...new Set(S.products.map((p) => p.category).filter(Boolean))].sort();
   return ph("Catálogo", "Produtos", `${S.products.length} produto${S.products.length === 1 ? "" : "s"} · custo final já inclui frete e taxas do lote`, `
-    <button class="btn btn--ghost btn--sm" id="impBtn">${ico("upload")}Importar planilha</button>
+    ${S.products.some((p) => (p.photos || []).some((u) => !isCut(u))) ? `<button class="btn btn--ghost btn--sm" id="cutAllP">Tirar fundo das fotos</button>` : ""}<button class="btn btn--ghost btn--sm" id="impBtn">${ico("upload")}Importar planilha</button>
     <button class="btn btn--ghost btn--sm" id="expBtn">${ico("download")}Exportar Excel</button>
     <button class="btn btn--orange btn--sm" id="newProd">${ico("plus")}Novo produto</button>`) + `
   <div class="toolbar"><input class="input" id="pq" placeholder="Buscar por nome ou código" value="${esc(pFilter.q)}">
@@ -308,8 +309,8 @@ function renderProductList() {
     $$(".cell-in", el).forEach((i) => { i.onclick = (e) => e.stopPropagation(); i.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const all = $$(`.cell-in[data-edit="${i.dataset.edit}"]`, el); const nx = all[all.indexOf(i) + 1]; (nx || i).focus(); nx?.select?.(); if (!nx) i.blur(); } };
       i.onchange = async () => { const p = S.products.find((x) => x.id === i.dataset.id); const v = num(i.value); try { await q(sb.from("ctl_products").update({ [i.dataset.edit]: v }).eq("id", p.id)); p[i.dataset.edit] = v; i.classList.add("saved"); setTimeout(() => i.classList.remove("saved"), 900); const row = i.closest("tr"); const k = C.parts(p), lu = n(p.price) - k.total; const c = row.children; c[3].textContent = brl(k.prod); c[4].textContent = brl(k.frete); c[5].textContent = brl(k.correios); c[6].innerHTML = `<b>${brl(k.total)}</b>`; c[8].textContent = n(p.price) ? brl(lu) : "—"; c[8].className = "r " + (lu < 0 ? "neg" : "pos"); } catch (err) { fail(err); } }; });
   } else {
-    el.innerHTML = `<div class="pgrid">${list.map((p) => { const L = C.landed(p), pr = n(p.price); return `<button class="pcard" data-pid="${p.id}"><div class="pcard__img">${pimg(p) ? `<img src="${esc(pimg(p))}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="ph-ico">92</span>`}${stockBadge(p)}</div><div class="pcard__body"><div><div class="pcard__name">${esc(p.name)}</div><div class="pcard__meta">${esc([ctag(p), p.sku, p.category].filter(Boolean).join(" · "))}</div></div>
-      <div class="pcard__row"><span>Custo final</span><b>${brl(L)}</b></div><div class="pcard__row"><span>Lucro/un</span><b class="${pr - L < 0 ? "neg" : "pos"}">${pr ? `${brl(pr - L)} (${pct((pr - L) / pr)})` : "defina o preço"}</b></div><div class="pcard__price num">${pr ? brl(pr) : "Sem preço"}</div></div></button>`; }).join("")}</div>`;
+    el.innerHTML = `<div class="pgrid">${list.map((p) => { const L = C.landed(p), pr = n(p.price); return `<button class="pcard" data-pid="${p.id}"><div class="pcard__img">${pimg(p) ? `<img src="${esc(pimg(p))}" alt="" loading="lazy" class="${isCut(pimg(p)) ? "cut" : ""}" onerror="this.remove()">` : `<span class="ph-ico">92</span>`}${stockBadge(p)}</div><div class="pcard__body"><div><div class="pcard__name">${esc(p.name)}</div><div class="pcard__meta">${esc([ctag(p), p.sku, p.category].filter(Boolean).join(" · "))}</div></div>
+      <div class="pcard__row"><span>Lucro/un</span><b class="${pr - L < 0 ? "neg" : "pos"}">${pr ? `${brl(pr - L)} (${pct((pr - L) / pr)})` : "defina o preço"}</b></div><div class="pcard__price num">${pr ? brl(pr) : "Sem preço"}</div></div></button>`; }).join("")}</div>`;
   }
   $$("[data-pid]", el).forEach((b) => (b.onclick = () => productForm(S.products.find((p) => p.id === b.dataset.pid))));
 }
@@ -357,26 +358,82 @@ function nextSku() { const pre = (S.company.name.match(/\d+/)?.[0] || S.company.
 /* ---- Fotos ---- */
 function photoStrip(p) { const ph = p.photos || []; return ph.map((u, i) => `<button type="button" class="photo" data-ph="${i}"><img src="${esc(u)}" alt="" loading="lazy">${u === p.image_url || (!p.image_url && i === 0) ? '<span class="photo__cover">Capa</span>' : ""}</button>`).join("") + `<label class="photo photo--add"><input type="file" accept="image/*" multiple hidden data-up="${p.id}">${ico("plus")}<span>Foto</span></label>`; }
 async function shrinkImage(file) { try { const bmp = await createImageBitmap(file); const sc = Math.min(1, 1400 / Math.max(bmp.width, bmp.height)); const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); const b = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.82)); return b || file; } catch { return file; } }
-async function uploadPhotos(p, files) {
-  const urls = [];
+/* Remoção de fundo: IA no navegador (@imgly/background-removal); se não carregar, plano B para fundo branco. */
+const BG = { lib: null, failed: false };
+async function bgLib() {
+  if (BG.lib || BG.failed) return BG.lib;
+  try { const m = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.8/+esm"); BG.lib = m.removeBackground || m.default; } catch (e) { console.warn("bg lib", e); BG.failed = true; }
+  return BG.lib;
+}
+async function blobToCanvas(blob, max = 1400) { const bmp = await createImageBitmap(blob); const sc = Math.min(1, max / Math.max(bmp.width, bmp.height)); const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); return c; }
+function whiteKey(c) { // plano B: apaga o fundo claro ligado às bordas
+  const ctx = c.getContext("2d"), W = c.width, H = c.height, im = ctx.getImageData(0, 0, W, H), d = im.data, seen = new Uint8Array(W * H), st = [];
+  const light = (i) => { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], mn = Math.min(r, g, b), mx = Math.max(r, g, b); return mn > 200 && mx - mn < 28; };
+  for (let x = 0; x < W; x++) { st.push(x, (H - 1) * W + x); } for (let y = 0; y < H; y++) { st.push(y * W, y * W + W - 1); }
+  while (st.length) { const i = st.pop(); if (seen[i] || !light(i)) continue; seen[i] = 1; d[i * 4 + 3] = 0; const x = i % W, y = (i / W) | 0; if (x > 0) st.push(i - 1); if (x < W - 1) st.push(i + 1); if (y > 0) st.push(i - W); if (y < H - 1) st.push(i + W); }
+  for (let i = 0; i < W * H; i++) { if (seen[i]) continue; const x = i % W, y = (i / W) | 0; const nb = (x > 0 && seen[i - 1]) || (x < W - 1 && seen[i + 1]) || (y > 0 && seen[i - W]) || (y < H - 1 && seen[i + W]); if (nb) { const mn = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); d[i * 4 + 3] = Math.max(0, Math.min(255, (255 - mn) * 5)); } }
+  ctx.putImageData(im, 0, 0); return c;
+}
+function trimCanvas(c) { // corta as sobras transparentes para todos os tênis ficarem do mesmo tamanho
+  const ctx = c.getContext("2d"), W = c.width, H = c.height, d = ctx.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return c; const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.04); x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+  const o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext("2d").drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o;
+}
+async function cutout(blob, onStep) {
+  const lib = await bgLib(); let c;
+  if (lib) { try { onStep && onStep("Tirando o fundo com IA…"); const mobile = matchMedia("(max-width: 900px)").matches; const out = await lib(blob, { model: mobile ? "isnet_quint8" : "isnet_fp16", output: { format: "image/png" }, progress: (k, cur, tot) => onStep && k.startsWith("fetch") && tot && onStep(`Baixando o recorte automático… ${Math.round((cur / tot) * 100)}%`) }); c = await blobToCanvas(out, 1400); } catch (e) { console.warn("bg ai", e); c = null; } }
+  if (!c) { onStep && onStep("Tirando o fundo branco…"); c = whiteKey(await blobToCanvas(blob, 1400)); }
+  c = trimCanvas(c); return await new Promise((r) => c.toBlob(r, "image/png"));
+}
+async function putFile(path, blob, type) { const { error } = await sb.storage.from("ctl-fotos").upload(path, blob, { contentType: type, upsert: false }); if (error) throw error; return sb.storage.from("ctl-fotos").getPublicUrl(path).data.publicUrl; }
+async function cutPhoto(p, url, onStep) { // troca a foto pela versão sem fundo e guarda a original
+  const src = await (await fetch(url, { cache: "no-store" })).blob(); const png = await cutout(src, onStep);
+  const nu = await putFile(`${S.cid}/${p.id}/${Date.now()}-sf.png`, png, "image/png");
+  const photos = (p.photos || []).map((u) => (u === url ? nu : u)); const photo_originals = { ...(p.photo_originals || {}), [nu]: (p.photo_originals || {})[url] || url };
+  const patch = { photos, photo_originals, image_url: p.image_url === url ? nu : p.image_url || photos[0] || null };
+  await q(sb.from("ctl_products").update(patch).eq("id", p.id)); Object.assign(p, patch); return nu;
+}
+async function uploadPhotos(p, files, onStep) {
+  let n2 = 0;
   for (const [i, f] of [...files].entries()) {
-    const blob = await shrinkImage(f); const path = `${S.cid}/${p.id}/${Date.now()}-${i}.jpg`;
-    const { error } = await sb.storage.from("ctl-fotos").upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false }); if (error) throw error;
-    urls.push(sb.storage.from("ctl-fotos").getPublicUrl(path).data.publicUrl);
+    const jpg = await shrinkImage(f); const orig = await putFile(`${S.cid}/${p.id}/${Date.now()}-${i}.jpg`, jpg, "image/jpeg");
+    let use = orig, map = {};
+    if (S.company?.settings?.auto_cutout !== false) { try { const png = await cutout(jpg, onStep); use = await putFile(`${S.cid}/${p.id}/${Date.now()}-${i}-sf.png`, png, "image/png"); map[use] = orig; } catch (e) { console.warn(e); } }
+    const photos = [...(p.photos || []), use]; const patch = { photos, photo_originals: { ...(p.photo_originals || {}), ...map }, image_url: p.image_url || photos[0] || null };
+    await q(sb.from("ctl_products").update(patch).eq("id", p.id)); Object.assign(p, patch); n2++;
   }
-  const photos = [...(p.photos || []), ...urls]; const patch = { photos, image_url: p.image_url || photos[0] || null };
-  await q(sb.from("ctl_products").update(patch).eq("id", p.id)); Object.assign(p, patch); return urls.length;
+  return n2;
+}
+function cutAllModal() {
+  const jobs = []; S.products.forEach((p) => (p.photos || []).forEach((u) => { if (!isCut(u)) jobs.push([p, u]); }));
+  openModal(`<div class="modal__head"><div><h2>Tirar o fundo das fotos</h2><p class="muted">${jobs.length ? `${jobs.length} foto(s) ainda com fundo. O fundo sai e o tênis fica direto no laranja do catálogo. A original fica guardada, e dá para voltar nela.` : "Todas as fotos já estão sem fundo."}</p></div><button class="icon-btn" data-close>${ico("x")}</button></div>
+  ${jobs.length ? `<div class="stack"><div class="note note--muted">Na primeira vez o app baixa o recorte automático (uns 40 a 80 MB). Rende mais no computador ou no celular com Wi-Fi. Deixe esta tela aberta até terminar.</div><div class="bar"><i id="cutBar" style="width:0%"></i></div><div class="muted" id="cutMsg">Pronto para começar.</div><div class="cutgrid" id="cutGrid"></div></div>` : ""}
+  <div class="modal__foot"><button class="btn btn--ghost" data-close>Fechar</button>${jobs.length ? `<button class="btn btn--orange" id="cutGo">Tirar o fundo de ${jobs.length} foto(s)</button>` : ""}</div>`, (m) => {
+    $("#cutGo", m) && ($("#cutGo", m).onclick = async () => {
+      const b = $("#cutGo", m); b.disabled = true; let ok = 0, bad = 0;
+      for (const [k, [p, u]] of jobs.entries()) {
+        $("#cutMsg", m).textContent = `${k + 1} de ${jobs.length}: ${p.name}`;
+        try { const nu = await cutPhoto(p, u, (t) => ($("#cutMsg", m).textContent = `${k + 1} de ${jobs.length}: ${p.name} · ${t}`)); ok++; $("#cutGrid", m).insertAdjacentHTML("beforeend", `<div class="cutcell"><img src="${esc(nu)}" alt=""><span>${esc(p.name)}</span></div>`); }
+        catch (e) { console.warn(e); bad++; }
+        $("#cutBar", m).style.width = `${((k + 1) / jobs.length) * 100}%`;
+      }
+      $("#cutMsg", m).textContent = `Pronto: ${ok} foto(s) sem fundo${bad ? `, ${bad} com erro (tente de novo depois)` : ""}.`; b.textContent = "Concluído"; refresh.pending = true;
+    });
+  }, true);
 }
 function bindPhotos(root, p, after) {
   if (!root) return;
-  $$("[data-up]", root).forEach((inp) => (inp.onchange = async () => { if (!inp.files.length) return; const lab = inp.closest(".photo--add"); lab.classList.add("busy"); lab.querySelector("span").textContent = "Enviando…"; try { const nf = await uploadPhotos(p, inp.files); toast(nf === 1 ? "Foto adicionada" : `${nf} fotos adicionadas`); } catch (err) { fail(err); } if (after) after(); else { root.innerHTML = photoStrip(p); bindPhotos(root, p); } }));
+  $$("[data-up]", root).forEach((inp) => (inp.onchange = async () => { if (!inp.files.length) return; const lab = inp.closest(".photo--add"); lab.classList.add("busy"); lab.querySelector("span").textContent = "Enviando…"; try { const nf = await uploadPhotos(p, inp.files, (t) => (lab.querySelector("span").textContent = t.split(" ").slice(0, 3).join(" "))); toast(nf === 1 ? "Foto adicionada" : `${nf} fotos adicionadas`); } catch (err) { fail(err); } if (after) after(); else { root.innerHTML = photoStrip(p); bindPhotos(root, p); } }));
   $$("[data-ph]", root).forEach((b) => (b.onclick = () => photoViewer(p, +b.dataset.ph, after)));
 }
 function photoViewer(p, i, after) {
   const url = p.photos[i];
   openModal(`<div class="modal__head"><div><h2>${esc(p.name)}</h2><p class="muted">Foto ${i + 1} de ${p.photos.length}${p.variant ? " · Tam. " + esc(p.variant) : ""}</p></div><button class="icon-btn" data-close>${ico("x")}</button></div>
-  <img src="${esc(url)}" alt="" style="width:100%;border-radius:14px;display:block;max-height:65dvh;object-fit:contain;background:#000">
-  <div class="modal__foot"><button class="btn btn--danger btn--sm spacer" id="phDel">${ico("trash")}Apagar foto</button>${url === p.image_url ? "" : `<button class="btn btn--ghost btn--sm" id="phCover">Usar como capa</button>`}<a class="btn btn--ghost btn--sm" href="${esc(url)}" target="_blank" rel="noopener">${ico("ext")}Abrir</a></div>`, (m) => {
+  <div class="viewer ${isCut(url) ? "viewer--cut" : ""}"><img src="${esc(url)}" alt=""></div>
+  <div class="modal__foot"><button class="btn btn--danger btn--sm spacer" id="phDel">${ico("trash")}Apagar foto</button>${isCut(url) && (p.photo_originals || {})[url] ? `<button class="btn btn--ghost btn--sm" id="phOrig">Voltar à original</button>` : ""}${isCut(url) ? "" : `<button class="btn btn--ghost btn--sm" id="phCut">Tirar o fundo</button>`}${url === p.image_url ? "" : `<button class="btn btn--ghost btn--sm" id="phCover">Usar como capa</button>`}<a class="btn btn--ghost btn--sm" href="${esc(url)}" target="_blank" rel="noopener">${ico("ext")}Abrir</a></div>`, (m) => {
+    $("#phCut", m) && ($("#phCut", m).onclick = async () => { const b = $("#phCut", m); b.disabled = true; try { await cutPhoto(p, url, (t) => (b.textContent = t)); closeModal(); toast("Fundo removido"); after ? after() : route(); } catch (e) { b.disabled = false; b.textContent = "Tirar o fundo"; fail(e); } });
+    $("#phOrig", m) && ($("#phOrig", m).onclick = async () => { const o = p.photo_originals[url]; const photos = p.photos.map((u) => (u === url ? o : u)); const image_url = p.image_url === url ? o : p.image_url; try { await q(sb.from("ctl_products").update({ photos, image_url }).eq("id", p.id)); Object.assign(p, { photos, image_url }); closeModal(); toast("Foto original de volta"); after ? after() : route(); } catch (e) { fail(e); } });
     $("#phCover", m) && ($("#phCover", m).onclick = async () => { try { await q(sb.from("ctl_products").update({ image_url: url }).eq("id", p.id)); p.image_url = url; closeModal(); toast("Capa alterada"); after ? after() : route(); } catch (e) { fail(e); } });
     $("#phDel", m).onclick = async () => { const photos = p.photos.filter((_, j) => j !== i); const image_url = p.image_url === url ? photos[0] || null : p.image_url; try { await q(sb.from("ctl_products").update({ photos, image_url }).eq("id", p.id)); const key = url.split("/ctl-fotos/")[1]; if (key) sb.storage.from("ctl-fotos").remove([decodeURIComponent(key)]); Object.assign(p, { photos, image_url }); closeModal(); toast("Foto apagada"); after ? after() : route(); } catch (e) { fail(e); } };
   });
@@ -396,7 +453,8 @@ function pageStock() {
   if (stTab === "fotos") {
     const withPh = active.filter((p) => (p.photos || []).length).length;
     const shown = active.filter((p) => !phFilter || (phFilter === "sem" ? !(p.photos || []).length : (p.photos || []).length));
-    return head + `<div class="stack"><div class="split"><span class="muted">${withPh} de ${active.length} produtos com foto</span><div class="chips">${[["", "Todos"], ["sem", "Sem foto"], ["com", "Com foto"]].map(([k, l]) => `<button class="chip ${phFilter === k ? "on" : ""}" data-phf="${k}">${l}</button>`).join("")}</div></div>
+    const withBg = active.reduce((a, p) => a + (p.photos || []).filter((u) => !isCut(u)).length, 0);
+    return head + `<div class="stack">${withBg ? `<div class="note" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>${withBg} foto(s) ainda com fundo.</b> Tire o fundo para o tênis ficar direto no laranja do catálogo.</span><button class="btn btn--orange btn--sm" id="cutAll">Tirar o fundo de todas</button></div>` : ""}<div class="split"><span class="muted">${withPh} de ${active.length} produtos com foto</span><div class="chips">${[["", "Todos"], ["sem", "Sem foto"], ["com", "Com foto"]].map(([k, l]) => `<button class="chip ${phFilter === k ? "on" : ""}" data-phf="${k}">${l}</button>`).join("")}</div></div>
     <div class="phgrid">${shown.map((p) => `<div class="phcard" data-phcard="${p.id}"><div class="phcard__head"><div><b>${esc(p.name)}</b><div class="cell-sub">${esc([ctag(p), p.sku].filter(Boolean).join(" · "))}</div></div>${stockBadge(p)}</div><div class="photos">${photoStrip(p)}</div></div>`).join("") || `<div class="panel"><div class="empty">Nada nesse filtro.</div></div>`}</div></div>`;
   }
   if (stTab === "hist") return head + `<div class="panel"><h2>Histórico <div class="chips">${[["", "Tudo"], ...Object.entries(MOVE_T).map(([k, v]) => [k, v[0]])].map(([k, l]) => `<button class="chip ${mFilter === k ? "on" : ""}" data-mf="${k}">${l}</button>`).join("")}</div></h2>
@@ -803,7 +861,7 @@ function bindPage(k) {
     $("#pq").oninput = (e) => { pFilter.q = e.target.value; renderProductList(); };
     $("#pcat").onchange = (e) => { pFilter.cat = e.target.value; renderProductList(); };
     $$(".toolbar .seg button").forEach((b) => (b.onclick = () => { pFilter.view = b.dataset.v; store.set("pview", pFilter.view); $$(".toolbar .seg button").forEach((x) => x.classList.toggle("on", x === b)); renderProductList(); }));
-    $("#newProd").onclick = () => productForm(); $("#impBtn").onclick = importModal; $("#expBtn").onclick = () => exportXlsx("produtos");
+    $("#newProd").onclick = () => productForm(); $("#cutAllP") && ($("#cutAllP").onclick = cutAllModal); $("#impBtn").onclick = importModal; $("#expBtn").onclick = () => exportXlsx("produtos");
   }
   if (k === "vender") { renderPOSGrid(); renderCart(); $("#posQ").oninput = (e) => { posQ = e.target.value; renderPOSGrid(); }; }
   if (k === "estoque") {
@@ -815,6 +873,7 @@ function bindPage(k) {
       i.onchange = async () => { const p = S.products.find((x) => x.id === i.dataset.id); const v = i.value.trim() || null; try { await q(sb.from("ctl_products").update({ [i.dataset.attr]: v }).eq("id", p.id)); p[i.dataset.attr] = v; i.classList.add("saved"); setTimeout(() => i.classList.remove("saved"), 900); } catch (err) { fail(err); } }; });
     $$("#stTabs button").forEach((b) => (b.onclick = () => { stTab = b.dataset.t; store.set("stTab", stTab); route(); }));
     $$("[data-phf]").forEach((b) => (b.onclick = () => { phFilter = b.dataset.phf; route(); }));
+    $("#cutAll") && ($("#cutAll").onclick = cutAllModal);
     $$("[data-phcard]").forEach((card) => { const p = S.products.find((x) => x.id === card.dataset.phcard); const strip = $(".photos", card); bindPhotos(strip, p, () => { const y = scrollY; route(); window.scrollTo({ top: y }); }); });
     $$("[data-delmv]").forEach((b) => (b.onclick = () => confirmBox("Apagar movimentação?", "O saldo do produto será recalculado sem ela.", "Apagar", async () => { await q(sb.from("ctl_stock_moves").delete().eq("id", b.dataset.delmv)); toast("Movimentação apagada"); await refresh(); })));
   }
