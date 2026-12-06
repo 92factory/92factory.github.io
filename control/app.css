@@ -361,3 +361,15 @@ table.tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
 .cutcell { display: grid; gap: 4px; font-size: 11px; color: var(--muted); min-width: 0; }
 .cutcell img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 10px; padding: 6px; background: radial-gradient(130% 100% at 25% 15%, #FF9259 0%, #EE5B27 48%, #A9380F 100%); }
 .cutcell span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* v1.7 — carrossel nos cards de produto */
+.pcard__img--car img { opacity: 0; transition: opacity .6s var(--ease), transform .6s var(--ease); touch-action: pan-y; user-select: none; -webkit-user-drag: none; }
+.pcard__img--car img.on { opacity: 1; }
+.pcard__img img.zoom { transform: scale(1.9); }
+.pcard__img img.zoom--a { transform-origin: 20% 60%; }
+.pcard__img img.zoom--b { transform-origin: 80% 42%; }
+.pcard__img:not(:has(.cut)) img.zoom { inset: 0; width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.pdots { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2; display: flex; justify-content: center; gap: 5px; }
+.pdots i { width: 7px; height: 7px; border-radius: 99px; background: rgba(255,255,255,.55); cursor: pointer; transition: width .3s var(--ease), background .3s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.pdots i.on { width: 18px; background: #fff; }
+@media (max-width: 560px) { .pdots { bottom: 7px; } .pdots i { width: 6px; height: 6px; } .pdots i.on { width: 14px; } }

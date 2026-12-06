@@ -285,9 +285,10 @@ let pFilter = { q: "", cat: "", view: store.get("pview", "cards") };
 function pageProducts() {
   const cats = [...new Set(S.products.map((p) => p.category).filter(Boolean))].sort();
   return ph("Catálogo", "Produtos", `${S.products.length} produto${S.products.length === 1 ? "" : "s"} · custo final já inclui frete e taxas do lote`, `
-    ${S.products.some((p) => (p.photos || []).some((u) => !isCut(u))) ? `<button class="btn btn--ghost btn--sm" id="cutAllP">Tirar fundo das fotos</button>` : ""}<button class="btn btn--ghost btn--sm" id="impBtn">${ico("upload")}Importar planilha</button>
+    <button class="btn btn--ghost btn--sm" id="impBtn">${ico("upload")}Importar planilha</button>
     <button class="btn btn--ghost btn--sm" id="expBtn">${ico("download")}Exportar Excel</button>
     <button class="btn btn--orange btn--sm" id="newProd">${ico("plus")}Novo produto</button>`) + `
+  ${(() => { const nb = S.products.reduce((a, p) => a + (p.photos || []).filter((u) => !isCut(u)).length, 0); return nb ? `<div class="note" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px"><span><b>${nb} foto(s) ainda com fundo branco.</b> Tire o fundo para o tênis aparecer direto no laranja, no carrossel.</span><button class="btn btn--orange btn--sm" id="cutAllP">Tirar o fundo de todas</button></div>` : ""; })()}
   <div class="toolbar"><input class="input" id="pq" placeholder="Buscar por nome ou código" value="${esc(pFilter.q)}">
   <select class="input" id="pcat"><option value="">Todas as categorias</option>${cats.map((c) => `<option ${pFilter.cat === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
   <div class="seg"><button data-v="cards" class="${pFilter.view === "cards" ? "on" : ""}">Cards</button><button data-v="table" class="${pFilter.view === "table" ? "on" : ""}">Tabela</button></div></div>
@@ -309,10 +310,32 @@ function renderProductList() {
     $$(".cell-in", el).forEach((i) => { i.onclick = (e) => e.stopPropagation(); i.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const all = $$(`.cell-in[data-edit="${i.dataset.edit}"]`, el); const nx = all[all.indexOf(i) + 1]; (nx || i).focus(); nx?.select?.(); if (!nx) i.blur(); } };
       i.onchange = async () => { const p = S.products.find((x) => x.id === i.dataset.id); const v = num(i.value); try { await q(sb.from("ctl_products").update({ [i.dataset.edit]: v }).eq("id", p.id)); p[i.dataset.edit] = v; i.classList.add("saved"); setTimeout(() => i.classList.remove("saved"), 900); const row = i.closest("tr"); const k = C.parts(p), lu = n(p.price) - k.total; const c = row.children; c[3].textContent = brl(k.prod); c[4].textContent = brl(k.frete); c[5].textContent = brl(k.correios); c[6].innerHTML = `<b>${brl(k.total)}</b>`; c[8].textContent = n(p.price) ? brl(lu) : "—"; c[8].className = "r " + (lu < 0 ? "neg" : "pos"); } catch (err) { fail(err); } }; });
   } else {
-    el.innerHTML = `<div class="pgrid">${list.map((p) => { const L = C.landed(p), pr = n(p.price); return `<button class="pcard" data-pid="${p.id}"><div class="pcard__img">${pimg(p) ? `<img src="${esc(pimg(p))}" alt="" loading="lazy" class="${isCut(pimg(p)) ? "cut" : ""}" onerror="this.remove()">` : `<span class="ph-ico">92</span>`}${stockBadge(p)}</div><div class="pcard__body"><div><div class="pcard__name">${esc(p.name)}</div><div class="pcard__meta">${esc([ctag(p), p.sku, p.category].filter(Boolean).join(" · "))}</div></div>
+    el.innerHTML = `<div class="pgrid">${list.map((p) => { const L = C.landed(p), pr = n(p.price); return `<button class="pcard" data-pid="${p.id}">${pmedia(p)}<div class="pcard__body"><div><div class="pcard__name">${esc(p.name)}</div><div class="pcard__meta">${esc([ctag(p), p.sku, p.category].filter(Boolean).join(" · "))}</div></div>
       <div class="pcard__row"><span>Lucro/un</span><b class="${pr - L < 0 ? "neg" : "pos"}">${pr ? `${brl(pr - L)} (${pct((pr - L) / pr)})` : "defina o preço"}</b></div><div class="pcard__price num">${pr ? brl(pr) : "Sem preço"}</div></div></button>`; }).join("")}</div>`;
   }
+  bindCarousels(el);
   $$("[data-pid]", el).forEach((b) => (b.onclick = () => productForm(S.products.find((p) => p.id === b.dataset.pid))));
+}
+function pslides(p) { const ph = (p.photos || []).slice(); const cover = pimg(p); if (cover && ph.includes(cover)) { ph.splice(ph.indexOf(cover), 1); ph.unshift(cover); } if (ph.length === 1) return [[ph[0], ""], [ph[0], "a"], [ph[0], "b"]]; return ph.map((u) => [u, ""]); }
+function pmedia(p) {
+  const sl = pslides(p);
+  if (!sl.length) return `<div class="pcard__img"><span class="ph-ico">92</span>${stockBadge(p)}</div>`;
+  if (sl.length === 1) return `<div class="pcard__img"><img src="${esc(sl[0][0])}" alt="" loading="lazy" class="${isCut(sl[0][0]) ? "cut" : ""}">${stockBadge(p)}</div>`;
+  return `<div class="pcard__img pcard__img--car" data-car>${sl.map(([u, z], i) => `<img src="${esc(u)}" alt="" loading="lazy" draggable="false" class="${isCut(u) ? "cut" : ""}${z ? " zoom zoom--" + z : ""}${i ? "" : " on"}">`).join("")}${stockBadge(p)}<span class="pdots">${sl.map((_, i) => `<i data-i="${i}" class="${i ? "" : "on"}"></i>`).join("")}</span></div>`;
+}
+let pcarT;
+function bindCarousels(root) {
+  const cars = $$("[data-car]", root); clearInterval(pcarT); if (!cars.length) return;
+  const show = (c, i) => { const im = $$("img", c), d = $$(".pdots i", c), n2 = im.length; i = (i + n2) % n2; c.dataset.i = i; im.forEach((x, k) => x.classList.toggle("on", k === i)); d.forEach((x, k) => x.classList.toggle("on", k === i)); };
+  cars.forEach((c, k) => {
+    c.dataset.i = 0; c.dataset.o = k % 5;
+    $$(".pdots i", c).forEach((d) => d.addEventListener("click", (e) => { e.stopPropagation(); c.dataset.hold = Date.now(); show(c, +d.dataset.i); }));
+    let x0 = null; c.addEventListener("pointerdown", (e) => (x0 = e.clientX));
+    c.addEventListener("pointerup", (e) => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 30) { c.dataset.swiped = Date.now(); c.dataset.hold = Date.now(); show(c, +c.dataset.i + (dx < 0 ? 1 : -1)); } });
+    c.closest(".pcard")?.addEventListener("click", (e) => { if (Date.now() - (+c.dataset.swiped || 0) < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let tick = 0; pcarT = setInterval(() => { if (!document.body.contains(cars[0])) return clearInterval(pcarT); tick++; cars.forEach((c) => { if ((tick + +c.dataset.o) % 3 || Date.now() - (+c.dataset.hold || 0) < 6000) return; show(c, +c.dataset.i + 1); }); }, 1100);
 }
 function stockBadge(p) { const st = C.stock(p.id), tr = C.inTransit(p.id); const cls = st <= 0 ? "bad" : st <= n(p.min_stock) ? "warn" : tr >= st ? "info" : "ok"; return `<span class="badge badge--${cls}">${st} un.${tr ? ` · ${tr} a caminho` : ""}</span>`; }
 function shipOptions(sel) { return `<option value="">Sem lote / comprado no Brasil</option>` + S.shipments.map((s) => `<option value="${s.id}" ${s.id === sel ? "selected" : ""}>${esc(s.name)}${s.tracking_code ? " · " + esc(s.tracking_code) : ""}</option>`).join(""); }
