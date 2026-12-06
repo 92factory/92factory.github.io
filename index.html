@@ -3,345 +3,195 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>92 factory — Você escolhe. A gente traz.</title>
-  <meta name="description" content="A 92 factory compra, importa e entrega na sua porta as peças que não se acha fácil. Orçamento pelo WhatsApp e fotos de QC antes do envio.">
-  <meta name="theme-color" content="#F3F1EE">
-  <meta property="og:title" content="92 factory — Você escolhe. A gente traz.">
-  <meta property="og:description" content="Compra, importação e entrega na sua porta. Se é fácil, não é 92.">
-  <meta property="og:image" content="img/og.jpg">
+  <title>92 factory — Loja de streetwear no Pechincha, RJ</title>
+  <meta name="description" content="Loja de tênis e streetwear importados no Pechincha, Rio de Janeiro. Veja o estoque atualizado e agende sua visita pelo WhatsApp.">
+  <meta name="theme-color" content="#F3F0EA">
+  <meta property="og:title" content="92 factory — Loja de streetwear no Pechincha, RJ">
+  <meta property="og:description" content="Tênis e streetwear a pronta-entrega. Veja o estoque e agende sua visita pelo WhatsApp.">
+  <meta property="og:image" content="https://92factory.github.io/img/og.jpg">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..800;1,14..32,300..800&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="img/p/hoodie-valley.webp">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css?v=1">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"ClothingStore","name":"92 factory","image":"https://92factory.github.io/img/og.jpg","url":"https://92factory.github.io/",
+   "telephone":"+55 21 98134-2363","address":{"@type":"PostalAddress","streetAddress":"Estrada do Pau Ferro, 480","addressLocality":"Rio de Janeiro","addressRegion":"RJ","postalCode":"22743-051","addressCountry":"BR"},
+   "sameAs":["https://instagram.com/nine2factory/"]}
+  </script>
 </head>
-<body class="is-loading">
+<body>
+  <a class="skip" href="#estoque">Pular para o estoque</a>
 
-  <!-- PRELOADER -->
-  <div class="preloader" id="preloader" aria-hidden="true">
-    <div class="pl-logo"><span class="pl-9">9</span><span class="pl-2">2</span></div>
-    <div class="pl-word">factory</div>
-    <div class="pl-bar"><i id="plBar"></i></div>
+  <div class="topbar">
+    <span>Loja física no Pechincha · RJ</span><span class="topbar__dot" aria-hidden="true"></span><span>Atendimento com hora marcada pelo WhatsApp</span>
   </div>
 
-  <div class="cursor" id="cursor" aria-hidden="true"></div>
-
-  <!-- HEADER (vidro) -->
   <header class="header" id="header">
-    <a href="#top" class="header__logo" aria-label="92 factory — início"><img src="img/logo-official.png" alt="92 factory"></a>
-    <nav class="header__nav" aria-label="Principal">
-      <a href="#sobre">A 92</a>
-      <a href="#como-funciona">Como funciona</a>
-      <a href="#catalogos">Catálogos</a>
-      <a href="#manda-foto">Manda a foto</a>
+    <a href="#top" class="header__logo" aria-label="92 factory — início"><img src="img/logo-positiva.png" alt="92 factory" width="520" height="387"></a>
+    <nav class="header__nav" id="nav" aria-label="Principal">
+      <a href="#estoque">Estoque</a>
       <a href="#pecas">Peças</a>
-      <a href="#faq">Dúvidas</a>
+      <a href="#loja">A loja</a>
+      <a href="#visita">Como visitar</a>
+      <a href="#endereco">Endereço</a>
     </nav>
-    <a href="#" class="btn btn--dark btn--sm header__cta" data-wa="header">Pedir orçamento</a>
-    <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span></button>
+    <a class="btn btn--dark header__cta" data-wa="header" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg><span>Agendar visita</span></a>
+    <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
   </header>
 
-  <div class="mmenu" id="mmenu" aria-hidden="true">
-    <nav>
-      <a href="#sobre">A 92</a>
-      <a href="#como-funciona">Como funciona</a>
-      <a href="#catalogos">Catálogos</a>
-      <a href="#catalogos">Catálogos</a>
-      <a href="#manda-foto">Manda a foto</a>
-      <a href="#pecas">Peças</a>
-      <a href="#lista">Lista VIP</a>
-      <a href="#faq">Dúvidas</a>
-    </nav>
-    <a href="#" class="btn btn--orange" data-wa="menu">Pedir orçamento no WhatsApp</a>
-    <p class="mmenu__tag">BRASIL * RJ</p>
-  </div>
-
   <main id="top">
-
-    <!-- ============ HERO / BANNER (pôster) ============ -->
-    <section class="hero" id="hero">
-      <div class="hero__frame" id="heroFrame">
-        <div class="hero__bg"></div>
-        <div class="grain"></div>
-
-        <!-- linha de texto espaçada no topo (ref. "everything around is an art project") -->
-        <div class="hero__row">
-          <span>Se é fácil</span><span>não é 92</span><span class="hide-sm">Brasil * RJ</span><span class="hide-sm">2026®</span>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero__text">
+        <p class="kicker">Streetwear · Pechincha, Rio de Janeiro</p>
+        <h1 class="hero__title">Tênis e streetwear pra você <span class="o">ver, provar</span> e levar.</h1>
+        <p class="hero__sub">Peças importadas a pronta-entrega na nossa loja. Confira o que tem no estoque e marque sua visita pelo WhatsApp.</p>
+        <div class="hero__ctas">
+          <a class="btn btn--orange" data-wa="hero" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>Agendar visita</a>
+          <a class="btn btn--line" href="#estoque">Ver o estoque <svg class="i"><use href="#i-arrow"/></svg></a>
         </div>
-
-        <!-- tipografia gigante atrás da peça (ref. pôster) -->
-        <div class="hero__giant" data-depth="0.15" aria-hidden="true">92</div>
-
-        <!-- palavras laterais (ref. "street / wear") -->
-        <span class="hero__side hero__side--l" data-depth="0.3" aria-hidden="true">street</span>
-        <span class="hero__side hero__side--r" data-depth="0.3" aria-hidden="true">wear</span>
-
-        <!-- composição de peças -->
-        <div class="hero__stage">
-          <img src="img/p/travis-pink.webp" alt="" class="hero__item hero__item--back" data-depth="0.6" aria-hidden="true">
-          <img src="img/p/hoodie-valley.webp" alt="Hoodie Valley" class="hero__item hero__item--main" data-depth="0.35" id="heroMain">
-          <img src="img/p/travis-velvet.webp" alt="" class="hero__item hero__item--front" data-depth="1" aria-hidden="true">
-        </div>
-
-        <!-- conteúdo -->
-        <div class="hero__content">
-          <p class="hero__kicker rv" id="heroKicker">BRASIL * RJ — 2026®</p>
-          <h1 class="hero__title rv" id="heroTitle">Você escolhe.<br>A gente traz.</h1>
-          <p class="hero__sub rv" id="heroSub">A 92 factory compra, importa e entrega na sua porta as peças que não se acha fácil.</p>
-          <div class="hero__ctas rv">
-            <a href="#" class="btn btn--dark magnetic" data-wa="hero" id="heroCta1"><span>Quero importar</span><svg class="ic" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-            <a href="#como-funciona" class="btn btn--glass magnetic" id="heroCta2">Como funciona</a>
-          </div>
-        </div>
-
-        <!-- selo de vidro (ref. adesivo do pôster) -->
-        <div class="hero__badge glass rv">
-          <div class="hero__badgeImg"><img src="img/p/travis-velvet-sm.webp" alt=""></div>
-          <div>
-            <b>Fotos de QC</b>
-            <span>Você aprova a peça antes do envio</span>
-          </div>
-        </div>
-
-        <div class="hero__meta">
-          <div class="barcode" aria-hidden="true"></div>
-          <span>N° 092 — LOTE 01</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ O QUE É A 92 ============ -->
-    <section class="about" id="sobre">
-      <p class="kicker rv">A 92 factory</p>
-      <p class="about__text" id="aboutText">A 92 factory é um serviço de compra e importação. Você escolhe a peça no nosso catálogo ou manda a foto de qualquer uma. A gente compra, importa e entrega na sua casa, com fotos de QC antes do envio.</p>
-      <div class="about__chips">
-        <div class="chip glass rv"><b class="js-prazo">35 a 40 dias</b><span>Prazo médio até a sua porta</span></div>
-        <div class="chip glass rv"><b>100%</b><span>Dos pedidos com fotos de QC</span></div>
-        <div class="chip glass rv"><b>Todo o Brasil</b><span>Entrega no seu endereço</span></div>
-      </div>
-    </section>
-
-    <!-- ============ COMO FUNCIONA ============ -->
-    <section class="how" id="como-funciona">
-      <div class="how__aside">
-        <div class="how__sticky">
-          <p class="kicker">Como funciona</p>
-          <h2 class="h2">Do pedido à sua porta em <span class="o">5 passos.</span></h2>
-          <div class="how__count"><span id="howN">01</span><small>/05</small></div>
-          <div class="how__bar"><i id="howBar"></i></div>
-          <a href="#" class="btn btn--dark magnetic hide-sm" data-wa="como-funciona"><span>Começar agora</span><svg class="ic" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-        </div>
-      </div>
-      <ol class="how__list" id="howList">
-        <li class="step glass">
-          <div class="step__ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
-          <span class="step__n">01</span>
-          <h3>Escolha a peça</h3>
-          <p>Pelo nosso catálogo ou mandando a foto de qualquer peça que você viu por aí.</p>
-        </li>
-        <li class="step glass">
-          <div class="step__ic"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.4 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12z"/></svg></div>
-          <span class="step__n">02</span>
-          <h3>Receba o orçamento</h3>
-          <p>A gente te passa um orçamento fechado no WhatsApp, tudo explicado antes de pagar.</p>
-        </li>
-        <li class="step glass">
-          <div class="step__ic"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></div>
-          <span class="step__n">03</span>
-          <h3>A gente compra</h3>
-          <p>Compramos a peça pra você direto com os fornecedores.</p>
-        </li>
-        <li class="step glass">
-          <div class="step__ic"><svg viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
-          <span class="step__n">04</span>
-          <h3>Fotos de QC</h3>
-          <p>Antes de enviar, você recebe fotos reais da sua peça para aprovar.</p>
-        </li>
-        <li class="step glass">
-          <div class="step__ic"><svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V21H3z"/><path d="M9 21v-7h6v7"/></svg></div>
-          <span class="step__n">05</span>
-          <h3>Na sua porta</h3>
-          <p>Entrega em todo o Brasil, com prazo médio de <span class="js-prazo">35 a 40 dias</span>.</p>
-        </li>
-      </ol>
-    </section>
-
-    <!-- ============ NOSSOS CATÁLOGOS ============ -->
-    <section class="cats" id="catalogos">
-      <div class="cats__head">
-        <div>
-          <p class="kicker rv">Nossos catálogos</p>
-          <h2 class="h2 rv">Escolha sua peça <span class="o">no catálogo.</span></h2>
-        </div>
-        <p class="lead rv">Navegue à vontade, tire um print ou copie o link da peça e mande pra gente no WhatsApp.</p>
-      </div>
-      <div class="cats__grid">
-        <a class="cat cat--dark rv" id="catRoupas" href="https://windvane168.x.yupoo.com/" target="_blank" rel="noopener" data-cat="roupas">
-          <div class="cat__top"><span class="cat__label">Catálogo 01</span><span class="cat__arrow"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span></div>
-          <div class="cat__fan" aria-hidden="true">
-            <img src="img/p/tshirt-balenciaga-sm.webp" alt="" class="f1" loading="lazy">
-            <img src="img/p/hoodie-denim-tears-sm.webp" alt="" class="f2" loading="lazy">
-            <img src="img/p/jeans-chrome-hearts-sm.webp" alt="" class="f3" loading="lazy">
-          </div>
-          <div class="cat__bottom">
-            <h3>Roupas</h3>
-            <p>Hoodies, camisetas, calças, jaquetas e muito mais.</p>
-            <span class="cat__btn">Abrir catálogo de roupas</span>
-          </div>
-        </a>
-        <a class="cat cat--orange rv" id="catSneakers" href="https://yolo66.x.yupoo.com/" target="_blank" rel="noopener" data-cat="sneakers">
-          <div class="cat__top"><span class="cat__label">Catálogo 02</span><span class="cat__arrow"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span></div>
-          <div class="cat__fan" aria-hidden="true">
-            <img src="img/p/nb-9060-sm.webp" alt="" class="f1" loading="lazy">
-            <img src="img/p/jordan4-blackcat-sm.webp" alt="" class="f2" loading="lazy">
-            <img src="img/p/balenciaga-track-sm.webp" alt="" class="f3" loading="lazy">
-          </div>
-          <div class="cat__bottom">
-            <h3>Sneakers</h3>
-            <p>Jordan, Nike, New Balance, Balenciaga e muito mais.</p>
-            <span class="cat__btn">Abrir catálogo de sneakers</span>
-          </div>
-        </a>
-      </div>
-      <div class="cats__tip glass rv">
-        <div class="cats__steps">
-          <span><b>1</b>Abra o catálogo</span>
-          <i></i>
-          <span><b>2</b>Tire print ou copie o link</span>
-          <i></i>
-          <span><b>3</b>Mande no WhatsApp</span>
-        </div>
-        <a href="#" class="btn btn--dark btn--sm magnetic" data-wa="catalogos"><span>Mandar no WhatsApp</span><svg class="ic" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-      </div>
-    </section>
-
-    <!-- ============ NÃO ACHOU? MANDA A FOTO ============ -->
-    <section class="photo" id="manda-foto">
-      <div class="photo__glow"></div>
-      <div class="photo__text">
-        <p class="kicker rv">Pedido por foto</p>
-        <h2 class="h2 rv">Não achou?<br><span class="o">Manda a foto.</span></h2>
-        <p class="lead rv">Viu uma peça no Instagram, na rua ou num clipe? Manda a foto no WhatsApp que a gente encontra, te passa o orçamento e traz pra você.</p>
-        <a href="#" class="btn btn--wa btn--lg magnetic rv" data-wa="manda-foto" id="photoBtn">
-          <svg class="ic ic--fill" viewBox="0 0 32 32"><path d="M16 3C8.8 3 3 8.7 3 15.8c0 2.5.7 4.9 2 7L3 29l6.4-2c2 1.1 4.3 1.7 6.6 1.7 7.2 0 13-5.7 13-12.8S23.2 3 16 3zm6 15.5c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.8 5 .8.3 1.4.5 1.9.7.8.2 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>
-          <span>Enviar foto no WhatsApp</span>
-        </a>
-        <ul class="photo__list rv">
-          <li>Resposta rápida</li><li>Orçamento sem compromisso</li><li>Qualquer marca</li>
+        <ul class="hero__facts">
+          <li><b id="factCount">—</b><span>peças em estoque agora</span></li>
+          <li><b id="factSizes">—</b><span>tamanhos disponíveis</span></li>
+          <li><b>RJ</b><span>Estrada do Pau Ferro, 480</span></li>
         </ul>
       </div>
-      <div class="phone-wrap">
-        <div class="phone" id="phone">
-          <div class="phone__notch"></div>
-          <div class="phone__top">
-            <div class="phone__av"><img src="img/logo-official.png" alt=""></div>
-            <div><b>92 factory</b><span id="phStatus">online</span></div>
-          </div>
-          <div class="phone__chat" id="chat"></div>
-          <div class="phone__input"><span>Mensagem</span><i></i></div>
-        </div>
-        <div class="float-card glass" id="floatCard">
-          <span class="dot"></span> Peça encontrada
+      <div class="hero__stage" aria-hidden="true">
+        <div class="hero__big">92</div>
+        <div class="hero__card">
+          <div class="noise"></div>
+          <div class="hero__slides" id="heroSlides"></div>
+          <div class="hero__label"><span class="pill pill--light">Em estoque</span><b id="heroName">92 factory</b><small id="heroMeta">Pechincha · RJ</small></div>
         </div>
       </div>
     </section>
 
-    <!-- ============ PEÇAS (única seção de produtos) ============ -->
-    <section class="pieces" id="pecas">
-      <div class="pieces__head">
+    <!-- INFO -->
+    <section class="info" aria-label="Informações da loja">
+      <a class="info__item" href="#endereco"><svg class="i"><use href="#i-pin"/></svg><div><small>Endereço</small><b>Estrada do Pau Ferro, 480 – Pechincha</b><span>Rio de Janeiro · CEP 22743-051</span></div></a>
+      <a class="info__item" data-wa="info" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-cal"/></svg><div><small>Visitas</small><b>Com hora marcada</b><span>Agende pelo WhatsApp</span></div></a>
+      <a class="info__item" data-wa="info-num" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg><div><small>WhatsApp</small><b class="js-phone">(21) 98134-2363</b><span>Tire dúvidas e confira tamanhos</span></div></a>
+      <a class="info__item" href="https://instagram.com/nine2factory/" target="_blank" rel="noopener" id="igLink"><svg class="i"><use href="#i-ig"/></svg><div><small>Instagram</small><b>@nine2factory</b><span>Novidades e chegadas</span></div></a>
+    </section>
+
+    <!-- ESTOQUE -->
+    <section class="section" id="estoque">
+      <div class="sec-head">
         <div>
-          <p class="kicker rv">Peças em alta</p>
-          <h2 class="h2 rv">Algumas peças que <span class="o">a gente traz.</span></h2>
+          <p class="kicker"><span class="live"></span>Estoque da loja · atualizado em tempo real</p>
+          <h2 class="sec-title">Em estoque agora</h2>
         </div>
-        <p class="lead rv">É só uma amostra: dá pra pedir qualquer peça, de qualquer marca.</p>
+        <p class="sec-sub">Tudo que aparece aqui está na loja, pronto pra provar. Quando uma peça é vendida, ela sai do site sozinha.</p>
       </div>
-      <div class="rail" id="rail"><div class="rail__track" id="railTrack"></div></div>
-    </section>
-
-    <!-- LOOKBOOK (aparece só quando houver fotos no painel) -->
-    <section class="look" id="lookbook" hidden>
-      <div class="pieces__head"><div><p class="kicker">Lookbook</p><h2 class="h2">Quem já <span class="o">veste 92.</span></h2></div></div>
-      <div class="look__grid" id="lookGrid"></div>
-    </section>
-
-    <!-- ============ DIFERENCIAIS ============ -->
-    <section class="perks">
-      <div class="perks__grid">
-        <div class="perk rv"><svg viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg><h3>QC antes do envio</h3><p>Fotos reais da sua peça para você aprovar.</p></div>
-        <div class="perk rv"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><h3>Compra segura</h3><p>Orçamento fechado antes de qualquer pagamento.</p></div>
-        <div class="perk rv"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.4 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12z"/></svg><h3>Atendimento direto</h3><p>Você fala com a 92 do começo ao fim.</p></div>
-        <div class="perk rv"><svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V21H3z"/><path d="M9 21v-7h6v7"/></svg><h3>Na sua casa</h3><p>Entrega em todo o Brasil.</p></div>
+      <div class="filters" id="stockFilters" role="toolbar" aria-label="Filtrar estoque"></div>
+      <div class="grid" id="stockGrid" aria-live="polite">
+        <div class="empty">Carregando o estoque…</div>
       </div>
-      <div class="stats" id="stats"></div>
     </section>
 
-    <!-- ============ LISTA VIP ============ -->
-    <section class="vip" id="lista">
-      <div class="vip__frame">
-        <div class="vip__bg"></div>
-        <div class="grain"></div>
-        <div class="vip__left">
-          <p class="kicker kicker--light rv">Lista VIP</p>
-          <h2 class="h2 h2--light rv">Entra pra lista da 92.</h2>
-          <p class="lead lead--light rv">Deixa seu contato e a gente te chama com os próximos lotes e peças raras antes de todo mundo.</p>
-          <ul class="vip__list rv"><li>Acesso antecipado aos lotes</li><li>Atendimento direto com a 92</li><li>Zero spam</li></ul>
+    <!-- PEÇAS QUE TRABALHAMOS -->
+    <section class="section section--paper" id="pecas">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">Vitrine</p>
+          <h2 class="sec-title">Também trabalhamos com</h2>
         </div>
-        <form class="form glass glass--light" id="leadForm" novalidate>
-          <div class="field"><input id="fNome" type="text" autocomplete="name" placeholder=" " maxlength="120"><label for="fNome">Seu nome *</label><small class="err">Digite seu nome</small></div>
-          <div class="field"><input id="fWhats" type="tel" inputmode="tel" autocomplete="tel" placeholder=" " maxlength="16"><label for="fWhats">WhatsApp com DDD *</label><small class="err">Digite um WhatsApp válido com DDD</small></div>
-          <div class="field"><input id="fEmail" type="email" autocomplete="email" placeholder=" " maxlength="160"><label for="fEmail">E-mail (opcional)</label><small class="err">E-mail inválido</small></div>
-          <div class="field"><textarea id="fInteresse" rows="2" placeholder=" " maxlength="1000"></textarea><label for="fInteresse">O que você procura? (opcional)</label></div>
-          <label class="check"><input type="checkbox" id="fConsent"><span class="check__box"></span><span>Aceito receber contato da 92 factory pelo WhatsApp e e-mail.</span></label>
-          <small class="err err--consent">Marque para continuar</small>
-          <button type="submit" class="btn btn--dark btn--block" id="leadBtn"><span>Quero ser chamado</span></button>
-          <p class="form__msg" id="formMsg" role="status"></p>
-          <div class="form__ok" id="formOk" aria-hidden="true">
-            <div class="form__okIcon"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></div>
-            <h3>Você está na lista.</h3>
-            <p>Em breve a 92 te chama no WhatsApp.</p>
-            <a href="#" class="btn btn--dark btn--sm" data-wa="lead-sucesso">Falar agora no WhatsApp</a>
-          </div>
-        </form>
+        <p class="sec-sub">Tênis, moletons, camisetas, jaquetas e calças que passam pela 92. Pergunte a disponibilidade e o seu tamanho pelo WhatsApp.</p>
+      </div>
+      <div class="filters" id="catFilters" role="toolbar" aria-label="Filtrar peças"></div>
+      <div class="grid" id="catGrid"></div>
+    </section>
+
+    <!-- A LOJA -->
+    <section class="section store" id="loja">
+      <div class="store__big" aria-hidden="true">92</div>
+      <div class="store__text">
+        <p class="kicker">A loja</p>
+        <h2 class="sec-title">Streetwear de verdade, no Pechincha.</h2>
+        <p>A 92 factory é uma loja de tênis e roupas streetwear no Rio de Janeiro. A gente seleciona peças importadas, com foco em modelos difíceis de achar, e deixa tudo na loja pra você ver de perto, provar e sair com ela no pé.</p>
+        <p>O atendimento é com hora marcada: assim a gente te recebe com calma e já deixa separadas as peças que você quer ver.</p>
+      </div>
+      <ul class="store__list">
+        <li><span>01</span><div><b>Pronta-entrega</b><p>O que está no estoque do site está na loja.</p></div></li>
+        <li><span>02</span><div><b>Prova na hora</b><p>Venha experimentar o tamanho e o caimento.</p></div></li>
+        <li><span>03</span><div><b>Atendimento marcado</b><p>Peças separadas antes de você chegar.</p></div></li>
+      </ul>
+    </section>
+
+    <!-- COMO VISITAR -->
+    <section class="section visit" id="visita">
+      <div class="visit__box">
+        <p class="kicker kicker--light">Como visitar</p>
+        <h2 class="visit__title">Marque sua visita em 3 passos</h2>
+        <ol class="steps">
+          <li><span>1</span><b>Escolha</b><p>Veja o estoque aqui no site, ou venha só conhecer a loja.</p></li>
+          <li><span>2</span><b>Chame no WhatsApp</b><p>Diga o dia, o horário e as peças que quer ver.</p></li>
+          <li><span>3</span><b>Venha provar</b><p>A gente te espera com tudo separado no Pechincha.</p></li>
+        </ol>
+        <a class="btn btn--orange btn--lg" data-wa="visita" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>Agendar pelo WhatsApp · <span class="js-phone">(21) 98134-2363</span></a>
       </div>
     </section>
 
-    <!-- ============ FAQ ============ -->
-    <section class="faq" id="faq">
-      <div class="faq__head">
-        <p class="kicker rv">Dúvidas</p>
-        <h2 class="h2 rv">Perguntas frequentes.</h2>
-        <p class="lead rv">Não achou sua resposta? <a href="#" data-wa="faq" class="link">Chama no WhatsApp</a>.</p>
+    <!-- ENDEREÇO -->
+    <section class="section where" id="endereco">
+      <div class="where__text">
+        <p class="kicker">Endereço</p>
+        <h2 class="sec-title">Onde fica</h2>
+        <address>
+          <b>Estrada do Pau Ferro, 480</b>
+          Pechincha · Rio de Janeiro – RJ<br>CEP 22743-051
+        </address>
+        <div class="where__btns">
+          <a class="btn btn--dark" href="https://www.google.com/maps/search/?api=1&query=Estrada%20do%20Pau%20Ferro%2C%20480%20-%20Pechincha%2C%20Rio%20de%20Janeiro%20-%20RJ%2C%2022743-051" target="_blank" rel="noopener"><svg class="i"><use href="#i-pin"/></svg>Google Maps</a>
+          <a class="btn btn--line" href="https://waze.com/ul?q=Estrada%20do%20Pau%20Ferro%20480%20Pechincha%20Rio%20de%20Janeiro&navigate=yes" target="_blank" rel="noopener">Waze</a>
+        </div>
+        <p class="where__note">Visitas com hora marcada. Antes de vir, <a data-wa="endereco" href="#" target="_blank" rel="noopener">chama no WhatsApp</a>.</p>
       </div>
-      <div class="faq__list" id="faqList"></div>
+      <div class="where__map">
+        <iframe title="Mapa da 92 factory" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+          src="https://maps.google.com/maps?q=Estrada%20do%20Pau%20Ferro%2C%20480%20-%20Pechincha%2C%20Rio%20de%20Janeiro%20-%20RJ%2C%2022743-051&z=16&output=embed"></iframe>
+      </div>
+    </section>
+
+    <!-- DÚVIDAS -->
+    <section class="section faq" id="duvidas">
+      <div class="sec-head"><div><p class="kicker">Dúvidas</p><h2 class="sec-title">Perguntas rápidas</h2></div></div>
+      <div class="faq__list">
+        <details><summary>Preciso agendar pra visitar a loja?</summary><p>Sim. O atendimento é com hora marcada: chama no WhatsApp, escolhe o dia e o horário e a gente separa as peças que você quer ver.</p></details>
+        <details><summary>O estoque do site é atualizado?</summary><p>É. O estoque vem direto do sistema da loja: quando uma peça é vendida, ela sai do site automaticamente.</p></details>
+        <details><summary>Não achei o meu tamanho. E agora?</summary><p>Chama no WhatsApp e fala o modelo e o tamanho que você procura. A gente te diz o que tem e avisa quando chegar.</p></details>
+        <details><summary>As peças da vitrine estão na loja?</summary><p>A seção "Em estoque agora" mostra o que está na loja. As peças de "Também trabalhamos com" são modelos que a gente trabalha: pergunte a disponibilidade pelo WhatsApp.</p></details>
+      </div>
     </section>
   </main>
 
-  <!-- ============ FOOTER ============ -->
   <footer class="footer">
-    <div class="footer__card glass">
-      <div class="footer__top">
-        <div>
-          <img src="img/logo-official.png" alt="92 factory" class="footer__logo">
-          <p class="footer__slogan">Se é fácil, não é <span class="o">92.</span></p>
-        </div>
-        <div class="footer__cols">
-          <div><h4>Site</h4><a href="#sobre">A 92</a><a href="#como-funciona">Como funciona</a><a href="#catalogos">Catálogos</a><a href="#pecas">Peças</a><a href="#faq">Dúvidas</a></div>
-          <div><h4>Contato</h4><a href="#" data-wa="footer">WhatsApp</a><a href="#" id="igLink" target="_blank" rel="noopener">Instagram</a><a href="#lista">Lista VIP</a></div>
-        </div>
+    <div class="footer__top">
+      <img src="img/logo-negativa.png" alt="92 factory" class="footer__logo" width="520" height="387">
+      <div class="footer__cols">
+        <div><small>Endereço</small><p>Estrada do Pau Ferro, 480<br>Pechincha · Rio de Janeiro – RJ<br>CEP 22743-051</p></div>
+        <div><small>Contato</small><p><a data-wa="footer" href="#" target="_blank" rel="noopener">WhatsApp <span class="js-phone">(21) 98134-2363</span></a><br><a href="https://instagram.com/nine2factory/" target="_blank" rel="noopener">Instagram @nine2factory</a></p></div>
+        <div><small>Visitas</small><p>Com hora marcada<br>pelo WhatsApp</p></div>
       </div>
-      <div class="footer__bottom"><span>© 2026 92 factory®</span><span>BRASIL * RJ</span></div>
     </div>
+    <div class="footer__bottom"><span>© <span id="year">2026</span> 92 factory</span><span>Streetwear brand · Brasil · RJ</span></div>
   </footer>
 
-  <a href="#" class="wa-float" data-wa="flutuante" aria-label="Falar no WhatsApp">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C8.8 3 3 8.7 3 15.8c0 2.5.7 4.9 2 7L3 29l6.4-2c2 1.1 4.3 1.7 6.6 1.7 7.2 0 13-5.7 13-12.8S23.2 3 16 3zm0 23.4c-2.1 0-4.1-.6-5.9-1.7l-.4-.3-3.8 1.2 1.2-3.7-.3-.4a10.4 10.4 0 0 1-1.7-5.7C5.1 9.9 10 5.2 16 5.2s10.9 4.7 10.9 10.6S22 26.4 16 26.4zm6-7.9c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.8 5 .8.3 1.4.5 1.9.7.8.2 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>
-  </a>
+  <a class="wa-float" data-wa="flutuante" href="#" target="_blank" rel="noopener" aria-label="Agendar visita pelo WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2Zm0 18.15h-.01a8.23 8.23 0 0 1-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.24 8.24 0 0 1 8.24 8.25c0 4.54-3.7 8.23-8.23 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43s.17-.25.25-.41c.08-.17.04-.31-.02-.43s-.56-1.34-.76-1.84c-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.29Z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
+    <symbol id="i-ig" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></symbol>
+  </svg>
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
-  <script src="js/main.js?v=6"></script>
+  <script src="js/site.js?v=1"></script>
 </body>
 </html>
