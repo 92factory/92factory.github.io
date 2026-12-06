@@ -105,6 +105,13 @@
 
   /* ---------- estoque ao vivo ---------- */
   const ST = { items: [], cat: "all", size: "all", all: false };
+  // Nome limpo pro site: sem cor e sem modelo ("Air Force 1 Nocta rosa" -> "Air Force 1 Nocta")
+  const COLOR = "branc[oa]s?|pret[oa]s?|rosa|rox[oa]|amarel[oa]|vinho|vermelh[oa]|azul|cinza|verde|marrom|bege|laranja|lilás|lilas|dourad[oa]|prata|creme|off[ -]?white|nude|caramelo|grafite|chumbo|areia";
+  const MODEL = "tradicional|de tiras|cl[aá]ssic[oa]";
+  const cleanName = (n) => String(n || "")
+    .replace(new RegExp(`\\b(?:${COLOR})(?:\\s+(?:e|com|/)\\s+(?:${COLOR}))*\\b`, "gi"), " ")
+    .replace(new RegExp(`\\b(?:${MODEL})\\b`, "gi"), " ")
+    .replace(/\s+x\s*$/i, "").replace(/\s{2,}/g, " ").trim() || n;
   const sizeSort = (a, b) => (parseFloat(a) || 999) - (parseFloat(b) || 999) || String(a).localeCompare(String(b));
   function stockLabel(p) { return [p.name, p.color, p.size ? "tam. " + p.size : ""].filter(Boolean).join(" · "); }
   function renderStockFilters() {
@@ -126,10 +133,10 @@
     if (!list.length) { g.innerHTML = `<div class="empty">Nenhuma peça com esse filtro agora. <a data-wa="estoque-vazio" href="#" target="_blank" rel="noopener">Pergunte no WhatsApp</a>.</div>`; bindWA(g); return; }
     g.innerHTML = list.map((p) => `
       <article class="card rv">
-        ${media(p.photos, p.name)}
+        ${media(p.photos, cleanName(p.name))}
         <div class="card__body">
-          <h3 class="card__name">${esc(p.name)}</h3>
-          <div class="card__meta">${p.size ? `<span class="tag tag--size">Tam. ${esc(p.size)}</span>` : ""}${p.color ? `<span class="tag">${esc(p.color)}</span>` : ""}${p.qty > 1 ? `<span class="tag">${p.qty} unid.</span>` : ""}</div>
+          <h3 class="card__name">${esc(cleanName(p.name))}</h3>
+          <div class="card__meta">${p.size ? `<span class="tag tag--size">Tam. ${esc(p.size)}</span>` : ""}${p.qty > 1 ? `<span class="tag">${p.qty} unid.</span>` : ""}</div>
           <div class="card__go"><a data-wa="estoque" data-p="${esc(p.name)}" data-msg="${esc(WA.msg_estoque.replace("{produto}", stockLabel(p)))}" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>Agendar pra ver</a></div>
         </div>
       </article>`).join("") + (full.length > list.length ? `<div class="more" style="grid-column:1/-1"><button type="button" class="btn btn--line" id="stockMore">Ver todo o estoque (${full.length} peças)</button></div>` : "");
@@ -141,8 +148,8 @@
   function renderFacts() {
     const units = ST.items.reduce((a, p) => a + (Number(p.qty) || 0), 0);
     const sizes = new Set(ST.items.map((p) => p.size).filter(Boolean)).size;
-    $("#factCount").textContent = units || "—";
-    $("#factSizes").textContent = sizes || "—";
+    if ($("#factCount")) $("#factCount").textContent = units || "—";
+    if ($("#factSizes")) $("#factSizes").textContent = sizes || "—";
   }
 
   /* ---------- hero: peças do estoque passando ---------- */
@@ -227,7 +234,7 @@
       $("#stockGrid").innerHTML = `<div class="empty">Não foi possível carregar o estoque agora. <a data-wa="estoque-erro" href="#" target="_blank" rel="noopener">Chama no WhatsApp</a> que a gente te fala o que tem na loja.</div>`;
     }
     renderFacts(); renderCatalog(); bindWA();
-    const heroItems = ST.items.filter((p) => p.photos.length).map((p) => ({ img: p.photos[0], name: p.name, meta: [p.color, p.size ? "Tam. " + p.size : ""].filter(Boolean).join(" · ") }));
+    const heroItems = ST.items.filter((p) => p.photos.length).map((p) => ({ img: p.photos[0], name: cleanName(p.name), meta: p.size ? "Tam. " + p.size : "Na loja" }));
     renderHero(heroItems.length ? heroItems : CT.items.slice(0, 6).map((p) => ({ img: (p.imagens && p.imagens[0]) || p.imagem_url, name: p.nome, meta: CAT[p.categoria] || "", cover: true })));
   }
 

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=1">
+  <link rel="stylesheet" href="css/site.css?v=2">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"ClothingStore","name":"92 factory","image":"https://92factory.github.io/img/og.jpg","url":"https://92factory.github.io/",
    "telephone":"+55 21 98134-2363","address":{"@type":"PostalAddress","streetAddress":"Estrada do Pau Ferro, 480","addressLocality":"Rio de Janeiro","addressRegion":"RJ","postalCode":"22743-051","addressCountry":"BR"},
@@ -25,9 +25,6 @@
 <body>
   <a class="skip" href="#estoque">Pular para o estoque</a>
 
-  <div class="topbar">
-    <span>Loja física no Pechincha · RJ</span><span class="topbar__dot" aria-hidden="true"></span><span>Atendimento com hora marcada pelo WhatsApp</span>
-  </div>
 
   <header class="header" id="header">
     <a href="#top" class="header__logo" aria-label="92 factory — início"><img src="img/logo-positiva.png" alt="92 factory" width="520" height="387"></a>
@@ -46,18 +43,13 @@
     <!-- HERO -->
     <section class="hero">
       <div class="hero__text">
-        <p class="kicker">Streetwear · Pechincha, Rio de Janeiro</p>
-        <h1 class="hero__title">Tênis e streetwear pra você <span class="o">ver, provar</span> e levar.</h1>
-        <p class="hero__sub">Peças importadas a pronta-entrega na nossa loja. Confira o que tem no estoque e marque sua visita pelo WhatsApp.</p>
+        <p class="hero__badge"><span class="live"></span><b id="heroBadge">Estoque atualizado em tempo real</b></p>
+        <h1 class="hero__title">Os pares que todo mundo procura. <span class="o">A gente tem.</span></h1>
+        <p class="hero__sub">Tênis e streetwear a pronta-entrega na nossa loja. Escolha o seu no estoque e venha provar com hora marcada.</p>
         <div class="hero__ctas">
           <a class="btn btn--orange" data-wa="hero" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>Agendar visita</a>
           <a class="btn btn--line" href="#estoque">Ver o estoque <svg class="i"><use href="#i-arrow"/></svg></a>
         </div>
-        <ul class="hero__facts">
-          <li><b id="factCount">—</b><span>peças em estoque agora</span></li>
-          <li><b id="factSizes">—</b><span>tamanhos disponíveis</span></li>
-          <li><b>RJ</b><span>Estrada do Pau Ferro, 480</span></li>
-        </ul>
       </div>
       <div class="hero__stage" aria-hidden="true">
         <div class="hero__big">92</div>
@@ -71,10 +63,21 @@
 
     <!-- INFO -->
     <section class="info" aria-label="Informações da loja">
-      <a class="info__item" href="#endereco"><svg class="i"><use href="#i-pin"/></svg><div><small>Endereço</small><b>Estrada do Pau Ferro, 480 – Pechincha</b><span>Rio de Janeiro · CEP 22743-051</span></div></a>
-      <a class="info__item" data-wa="info" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-cal"/></svg><div><small>Visitas</small><b>Com hora marcada</b><span>Agende pelo WhatsApp</span></div></a>
-      <a class="info__item" data-wa="info-num" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg><div><small>WhatsApp</small><b class="js-phone">(21) 98134-2363</b><span>Tire dúvidas e confira tamanhos</span></div></a>
-      <a class="info__item" href="https://instagram.com/nine2factory/" target="_blank" rel="noopener" id="igLink"><svg class="i"><use href="#i-ig"/></svg><div><small>Instagram</small><b>@nine2factory</b><span>Novidades e chegadas</span></div></a>
+      <a class="info__btn" href="https://www.google.com/maps/search/?api=1&query=Estrada%20do%20Pau%20Ferro%2C%20480%20-%20Pechincha%2C%20Rio%20de%20Janeiro%20-%20RJ%2C%2022743-051" target="_blank" rel="noopener">
+        <span class="info__ico"><svg class="i"><use href="#i-pin"/></svg></span>
+        <span class="info__txt"><small>Endereço</small><b>Estrada do Pau Ferro, 480</b><span>Pechincha · Rio de Janeiro</span></span>
+        <span class="info__go" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+      </a>
+      <a class="info__btn info__btn--or" data-wa="info" href="#" target="_blank" rel="noopener">
+        <span class="info__ico"><svg class="i"><use href="#i-cal"/></svg></span>
+        <span class="info__txt"><small>Visitas com hora marcada</small><b>Agende pelo WhatsApp</b><span>Toque e escolha o seu horário</span></span>
+        <span class="info__go" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+      </a>
+      <a class="info__btn info__btn--ig" href="https://instagram.com/nine2factory/" target="_blank" rel="noopener">
+        <span class="info__ico"><svg class="i"><use href="#i-ig"/></svg></span>
+        <span class="info__txt"><small>Instagram</small><b>@nine2factory</b><span>Novidades e chegadas</span></span>
+        <span class="info__go" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+      </a>
     </section>
 
     <!-- ESTOQUE -->
@@ -110,8 +113,8 @@
       <div class="store__big" aria-hidden="true">92</div>
       <div class="store__text">
         <p class="kicker">A loja</p>
-        <h2 class="sec-title">Streetwear de verdade, no Pechincha.</h2>
-        <p>A 92 factory é uma loja de tênis e roupas streetwear no Rio de Janeiro. A gente seleciona peças importadas, com foco em modelos difíceis de achar, e deixa tudo na loja pra você ver de perto, provar e sair com ela no pé.</p>
+        <h2 class="sec-title">Streetwear de verdade. <span class="o">Sem filtro, sem espera.</span></h2>
+        <p>A 92 factory é uma loja de tênis e roupas streetwear no Rio de Janeiro. A gente seleciona peças importadas, com foco nos modelos mais difíceis de achar, e deixa tudo na loja pra você ver de perto, provar e sair com o par no pé.</p>
         <p>O atendimento é com hora marcada: assim a gente te recebe com calma e já deixa separadas as peças que você quer ver.</p>
       </div>
       <ul class="store__list">
@@ -131,7 +134,7 @@
           <li><span>2</span><b>Chame no WhatsApp</b><p>Diga o dia, o horário e as peças que quer ver.</p></li>
           <li><span>3</span><b>Venha provar</b><p>A gente te espera com tudo separado no Pechincha.</p></li>
         </ol>
-        <a class="btn btn--orange btn--lg" data-wa="visita" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>Agendar pelo WhatsApp · <span class="js-phone">(21) 98134-2363</span></a>
+        <a class="wa-btn" data-wa="visita" href="#" target="_blank" rel="noopener"><span class="wa-btn__ico"><svg class="i"><use href="#i-wa"/></svg></span><span class="wa-btn__txt">Agendar pelo WhatsApp</span><span class="wa-btn__go" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span></a>
       </div>
     </section>
 
@@ -192,6 +195,6 @@
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
-  <script src="js/site.js?v=1"></script>
+  <script src="js/site.js?v=2"></script>
 </body>
 </html>
