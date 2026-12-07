@@ -81,11 +81,14 @@
 
   /* ---------- cartões de produto ---------- */
   const isCut = (u) => /-sf\.png(\?|$)/i.test(u || "");
+  const isStudio = (u) => /\/img\/estoque\/.+\.webp$/i.test(u || "");
   function media(photos, alt, cover) {
     const list = (photos || []).filter(Boolean);
+    // fotos tratadas da loja (img/estoque): preenchem o card inteiro
+    if (list.length && list.every(isStudio)) cover = true;
     const photoMode = !cover && list.length && !list.every(isCut);
     if (!list.length) return `<div class="card__media"><div class="noise"></div></div>`;
-    const imgs = list.map((u, i) => `<img src="${esc(u)}" alt="${esc(alt)}${i ? " — foto " + (i + 1) : ""}" loading="lazy" draggable="false" class="${i ? "" : "on"}">`).join("");
+    const imgs = list.map((u, i) => `<img ${i ? "data-src" : "src"}="${esc(u)}" alt="${esc(alt)}${i ? " — foto " + (i + 1) : ""}" loading="lazy" draggable="false" class="${i ? "" : "on"}">`).join("");
     const nav = list.length > 1 ? `<div class="card__nav"><button type="button" data-step="-1" aria-label="Foto anterior">‹</button><button type="button" data-step="1" aria-label="Próxima foto">›</button></div><div class="card__dots">${list.map((_, i) => `<button type="button" class="${i ? "" : "on"}" data-i="${i}" aria-label="Foto ${i + 1}"></button>`).join("")}</div>` : "";
     return `<div class="card__media${cover ? " card__media--cover" : photoMode ? " card__media--photo" : ""}" data-car>${cover || photoMode ? "" : '<div class="noise"></div>'}${imgs}${nav}</div>`;
   }
@@ -94,7 +97,8 @@
       const imgs = $$("img", c), dots = $$(".card__dots button", c);
       if (imgs.length < 2) return;
       let i = 0;
-      const go = (n) => { i = (n + imgs.length) % imgs.length; imgs.forEach((im, k) => im.classList.toggle("on", k === i)); dots.forEach((d, k) => d.classList.toggle("on", k === i)); };
+      const load = (k) => { const im = imgs[(k + imgs.length) % imgs.length]; if (im.dataset.src) { im.loading = "eager"; im.src = im.dataset.src; delete im.dataset.src; } };
+      const go = (n) => { i = (n + imgs.length) % imgs.length; load(i); load(i + 1); imgs.forEach((im, k) => im.classList.toggle("on", k === i)); dots.forEach((d, k) => d.classList.toggle("on", k === i)); };
       dots.forEach((d) => d.addEventListener("click", (e) => { e.stopPropagation(); go(+d.dataset.i); }));
       $$("[data-step]", c).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); go(i + +b.dataset.step); }));
       let sx = null;
@@ -234,7 +238,7 @@
       $("#stockGrid").innerHTML = `<div class="empty">Não foi possível carregar o estoque agora. <a data-wa="estoque-erro" href="#" target="_blank" rel="noopener">Chama no WhatsApp</a> que a gente te fala o que tem na loja.</div>`;
     }
     renderFacts(); renderCatalog(); bindWA();
-    const heroItems = ST.items.filter((p) => p.photos.length).map((p) => ({ img: p.photos[0], name: cleanName(p.name), meta: p.size ? "Tam. " + p.size : "Na loja" }));
+    const heroItems = ST.items.filter((p) => p.photos.length).map((p) => ({ img: isStudio(p.photos[0]) ? p.photos[0].replace(/-1\.webp$/, "-1-v.webp") : p.photos[0], cover: isStudio(p.photos[0]), name: cleanName(p.name), meta: p.size ? "Tam. " + p.size : "Na loja" }));
     renderHero(heroItems.length ? heroItems : CT.items.slice(0, 6).map((p) => ({ img: (p.imagens && p.imagens[0]) || p.imagem_url, name: p.nome, meta: CAT[p.categoria] || "", cover: true })));
   }
 
