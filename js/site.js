@@ -164,6 +164,8 @@
     if (!slides.length) return;
     box.innerHTML = slides.map((p, i) => `<img src="${esc(p.img)}" alt="" class="${p.cover ? "cover " : !isCut(p.img) ? "photo " : ""}${i ? "" : "on"}" ${i > 1 ? 'loading="lazy"' : ""}>`).join("");
     const imgs = $$("img", box);
+    // sem versão vertical da foto: usa a quadrada
+    imgs.forEach((im) => { im.onerror = () => { im.onerror = null; if (/-v\.webp$/.test(im.src)) im.src = im.src.replace(/-v\.webp$/, ".webp"); }; });
     let i = 0;
     const show = (n) => { i = n % slides.length; imgs.forEach((im, k) => im.classList.toggle("on", k === i)); $("#heroName").textContent = slides[i].name; $("#heroMeta").textContent = slides[i].meta; };
     show(0);
@@ -238,7 +240,7 @@
       $("#stockGrid").innerHTML = `<div class="empty">Não foi possível carregar o estoque agora. <a data-wa="estoque-erro" href="#" target="_blank" rel="noopener">Chama no WhatsApp</a> que a gente te fala o que tem na loja.</div>`;
     }
     renderFacts(); renderCatalog(); bindWA();
-    const heroItems = ST.items.filter((p) => p.photos.length).map((p) => ({ img: isStudio(p.photos[0]) ? p.photos[0].replace(/-1\.webp$/, "-1-v.webp") : p.photos[0], cover: isStudio(p.photos[0]), name: cleanName(p.name), meta: p.size ? "Tam. " + p.size : "Na loja" }));
+    const heroItems = ST.items.filter((p) => p.photos.length).map((p) => ({ img: isStudio(p.photos[0]) ? p.photos[0].replace(/-(\d+)\.webp$/, "-$1-v.webp") : p.photos[0], cover: isStudio(p.photos[0]), name: cleanName(p.name), meta: p.size ? "Tam. " + p.size : "Na loja" }));
     renderHero(heroItems.length ? heroItems : CT.items.slice(0, 6).map((p) => ({ img: (p.imagens && p.imagens[0]) || p.imagem_url, name: p.nome, meta: CAT[p.categoria] || "", cover: true })));
   }
 
