@@ -107,6 +107,75 @@
     });
   }
 
+  /* ---------- carrossel em tela cheia (clique no produto) ---------- */
+  const LB = { el: null, photos: [], i: 0, last: null };
+  function lbBuild() {
+    const el = document.createElement("div");
+    el.className = "lb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Fotos do produto"); el.hidden = true;
+    el.innerHTML = `<div class="lb__backdrop" data-close></div>
+      <div class="lb__panel">
+        <button type="button" class="lb__close" data-close aria-label="Fechar">×</button>
+        <div class="lb__stage">
+          <div class="lb__track"></div>
+          <button type="button" class="lb__arrow lb__arrow--prev" data-step="-1" aria-label="Foto anterior">‹</button>
+          <button type="button" class="lb__arrow lb__arrow--next" data-step="1" aria-label="Próxima foto">›</button>
+          <span class="lb__count"></span>
+        </div>
+        <div class="lb__thumbs"></div>
+        <div class="lb__info"><div><h3 class="lb__name"></h3><p class="lb__meta"></p></div><a class="btn btn--orange lb__cta" data-wa="lightbox" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>Agendar pra ver</a></div>
+      </div>`;
+    document.body.appendChild(el);
+    $$("[data-close]", el).forEach((b) => b.addEventListener("click", lbClose));
+    $$("[data-step]", el).forEach((b) => b.addEventListener("click", () => lbGo(LB.i + +b.dataset.step)));
+    let sx = null;
+    const st = $(".lb__stage", el);
+    st.addEventListener("touchstart", (e) => (sx = e.touches[0].clientX), { passive: true });
+    st.addEventListener("touchend", (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) lbGo(LB.i + (dx < 0 ? 1 : -1)); sx = null; });
+    document.addEventListener("keydown", (e) => { if (el.hidden) return; if (e.key === "Escape") lbClose(); if (e.key === "ArrowRight") lbGo(LB.i + 1); if (e.key === "ArrowLeft") lbGo(LB.i - 1); });
+    return el;
+  }
+  function lbOpen({ photos, name, meta, msg, label, kind, start = 0 }) {
+    const list = (photos || []).filter(Boolean);
+    if (!list.length) return;
+    const el = LB.el || (LB.el = lbBuild());
+    LB.photos = list; LB.last = document.activeElement;
+    $(".lb__track", el).innerHTML = list.map((u, k) => `<img data-src="${esc(u)}" alt="${esc(name)} — foto ${k + 1}" draggable="false">`).join("");
+    $(".lb__thumbs", el).innerHTML = list.length > 1 ? list.map((u, k) => `<button type="button" data-i="${k}" aria-label="Foto ${k + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join("") : "";
+    $$(".lb__thumbs button", el).forEach((b) => b.addEventListener("click", () => lbGo(+b.dataset.i)));
+    $(".lb__name", el).textContent = name; $(".lb__meta", el).textContent = meta || "";
+    const cta = $(".lb__cta", el); cta.dataset.msg = msg || ""; cta.dataset.p = label || name;
+    cta.lastChild.textContent = kind === "vitrine" ? "Perguntar disponibilidade" : "Agendar pra ver";
+    el.classList.toggle("lb--single", list.length < 2);
+    bindWA(el);
+    el.hidden = false; document.documentElement.classList.add("lb-open");
+    requestAnimationFrame(() => el.classList.add("on"));
+    lbGo(start);
+    $(".lb__close", el).focus({ preventScroll: true });
+    T.track("product_click", "fotos: " + name);
+  }
+  function lbGo(n) {
+    const el = LB.el, imgs = $$(".lb__track img", el), n2 = imgs.length;
+    LB.i = (n + n2) % n2;
+    [LB.i, LB.i + 1, LB.i - 1].forEach((k) => { const im = imgs[(k + n2) % n2]; if (im && im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } });
+    imgs.forEach((im, k) => im.classList.toggle("on", k === LB.i));
+    $$(".lb__thumbs button", el).forEach((b, k) => { b.classList.toggle("on", k === LB.i); if (k === LB.i) b.scrollIntoView({ block: "nearest", inline: "center" }); });
+    $(".lb__count", el).textContent = n2 > 1 ? `${LB.i + 1} / ${n2}` : "";
+  }
+  function lbClose() {
+    const el = LB.el; if (!el || el.hidden) return;
+    el.classList.remove("on"); document.documentElement.classList.remove("lb-open");
+    setTimeout(() => (el.hidden = true), 250);
+    LB.last && LB.last.focus && LB.last.focus({ preventScroll: true });
+  }
+  function bindOpen(root, items, toArgs) {
+    $$("[data-open]", root).forEach((m) => {
+      m.setAttribute("role", "button"); m.tabIndex = 0; m.setAttribute("aria-label", "Ver fotos");
+      const go = (e) => { if (e.target.closest(".card__dots button, .card__nav button")) return; const p = items[+m.dataset.open]; const cur = $$("img", m).findIndex((im) => im.classList.contains("on")); lbOpen({ ...toArgs(p), start: Math.max(0, cur) }); };
+      m.addEventListener("click", go);
+      m.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
+    });
+  }
+
   /* ---------- estoque ao vivo ---------- */
   const ST = { items: [], cat: "all", size: "all", all: false };
   // Nome limpo pro site: sem cor e sem modelo ("Air Force 1 Nocta rosa" -> "Air Force 1 Nocta")
@@ -135,9 +204,9 @@
     const full = list;
     if (!ST.all) list = list.slice(0, 12);
     if (!list.length) { g.innerHTML = `<div class="empty">Nenhuma peça com esse filtro agora. <a data-wa="estoque-vazio" href="#" target="_blank" rel="noopener">Pergunte no WhatsApp</a>.</div>`; bindWA(g); return; }
-    g.innerHTML = list.map((p) => `
+    g.innerHTML = list.map((p, k) => `
       <article class="card rv">
-        ${media(p.photos, cleanName(p.name))}
+        ${media(p.photos, cleanName(p.name)).replace("data-car", `data-car data-open="${k}"`)}
         <div class="card__body">
           <h3 class="card__name">${esc(cleanName(p.name))}</h3>
           <div class="card__meta">${p.size ? `<span class="tag tag--size">Tam. ${esc(p.size)}</span>` : ""}${p.qty > 1 ? `<span class="tag">${p.qty} unid.</span>` : ""}</div>
@@ -147,6 +216,7 @@
     $("#stockMore") && $("#stockMore").addEventListener("click", () => { ST.all = true; renderStock(); });
     g.querySelector(".card__media") && $$(".card__media", g).forEach((m) => m.querySelector(".pill") || m.insertAdjacentHTML("afterbegin", '<span class="pill pill--light">Na loja</span>'));
     bindCarousels(g); bindWA(g); reveal(g);
+    bindOpen(g, list, (p) => ({ photos: p.photos, name: cleanName(p.name), meta: p.size ? "Tam. " + p.size + " · na loja" : "Na loja", msg: WA.msg_estoque.replace("{produto}", stockLabel(p)), label: p.name }));
     $$(".card__go a", g).forEach((a) => a.addEventListener("click", () => T.track("product_click", a.dataset.p)));
   }
   function renderFacts() {
@@ -183,10 +253,10 @@
     const list = CT.items.filter((p) => CT.cat === "all" || p.categoria === CT.cat);
     const shown = CT.all ? list : list.slice(0, 12);
     const g = $("#catGrid");
-    g.innerHTML = shown.map((p) => {
+    g.innerHTML = shown.map((p, k) => {
       const photos = (p.imagens && p.imagens.length ? p.imagens : [p.imagem_url]).filter(Boolean);
       return `<article class="card rv">
-        ${media(photos, p.nome, true)}
+        ${media(photos, p.nome, true).replace("data-car", `data-car data-open="${k}"`)}
         <div class="card__body">
           <h3 class="card__name">${esc(p.nome)}</h3>
           <div class="card__meta"><span class="tag">${esc(CAT[p.categoria] || "Peça")}</span></div>
@@ -195,6 +265,7 @@
     }).join("") + (list.length > shown.length ? `<div class="more" style="grid-column:1/-1"><button type="button" class="btn btn--line" id="catMore">Ver todas as ${list.length} peças</button></div>` : "");
     $("#catMore") && $("#catMore").addEventListener("click", () => { CT.all = true; renderCatalog(); });
     bindCarousels(g); bindWA(g); reveal(g);
+    bindOpen(g, shown, (p) => ({ photos: (p.imagens && p.imagens.length ? p.imagens : [p.imagem_url]), name: p.nome, meta: CAT[p.categoria] || "", msg: WA.msg_produto.replace("{produto}", p.nome), label: p.nome, kind: "vitrine" }));
     $$(".card__go a", g).forEach((a) => a.addEventListener("click", () => T.track("product_click", a.dataset.p)));
   }
 
@@ -234,6 +305,7 @@
     if (products.status === "fulfilled" && products.value && products.value.length) CT.items = products.value;
     if (stock.status === "fulfilled" && Array.isArray(stock.value)) {
       ST.items = stock.value.map((p) => ({ ...p, photos: (p.photos || []).filter(Boolean) }));
+      stockSig = JSON.stringify(stock.value.map((p) => [p.id, p.qty, (p.photos || []).join("|")]));
       if (!ST.items.length) $("#stockGrid").innerHTML = `<div class="empty">O estoque está sendo atualizado. <a data-wa="estoque-vazio" href="#" target="_blank" rel="noopener">Chama no WhatsApp</a> pra saber o que tem na loja.</div>`;
       else { renderStockFilters(); renderStock(); }
     } else {
@@ -243,6 +315,26 @@
     const heroItems = ST.items.filter((p) => p.photos.length).map((p) => ({ img: isStudio(p.photos[0]) ? p.photos[0].replace(/-(\d+)\.webp$/, "-$1-v.webp") : p.photos[0], cover: isStudio(p.photos[0]), name: cleanName(p.name), meta: p.size ? "Tam. " + p.size : "Na loja" }));
     renderHero(heroItems.length ? heroItems : CT.items.slice(0, 6).map((p) => ({ img: (p.imagens && p.imagens[0]) || p.imagem_url, name: p.nome, meta: CAT[p.categoria] || "", cover: true })));
   }
+
+  /* estoque ligado ao Control: confere de novo a cada 30 s e ao voltar pra aba */
+  let stockSig = "";
+  async function refreshStock() {
+    if (!window.NF || document.hidden) return;
+    try {
+      const fresh = await NF.db.rpc("site_stock");
+      if (!Array.isArray(fresh)) return;
+      const sig = JSON.stringify(fresh.map((p) => [p.id, p.qty, (p.photos || []).join("|")]));
+      if (sig === stockSig) return;
+      const first = !stockSig; stockSig = sig;
+      if (first) return;
+      ST.items = fresh.map((p) => ({ ...p, photos: (p.photos || []).filter(Boolean) }));
+      if (!ST.items.length) { $("#stockFilters").innerHTML = ""; $("#stockGrid").innerHTML = `<div class="empty">O estoque está sendo atualizado. <a data-wa="estoque-vazio" href="#" target="_blank" rel="noopener">Chama no WhatsApp</a> pra saber o que tem na loja.</div>`; bindWA($("#stockGrid")); }
+      else { if (ST.size !== "all" && !ST.items.some((p) => p.size === ST.size)) ST.size = "all"; renderStockFilters(); renderStock(); $$("#stockGrid .rv").forEach((e) => e.classList.add("in")); }
+      renderFacts();
+    } catch (e) {}
+  }
+  setInterval(refreshStock, 30000);
+  document.addEventListener("visibilitychange", refreshStock);
 
   ui(); bindWA(); renderCatalog();
   renderHero(CATALOG_DEFAULT.slice(0, 6).map((p) => ({ img: p.imagens[0], name: p.nome, meta: CAT[p.categoria], cover: true })));
